@@ -1,0 +1,3126 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="旅帳 AI" />
+  <meta name="theme-color" content="#0b1026" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230284c7'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Cpath d='M130 52L46 86l31 12 12 31 41-77z' fill='none' stroke='white' stroke-width='10' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>旅帳 AI — 全球旅遊 AI 收據記帳</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ios-spring: cubic-bezier(0.32, 0.72, 0, 1);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --glass-highlight: rgba(255, 255, 255, 0.22);
+      --accent-color: #38bdf8;
+      --text-primary: #f8fafc;
+      --text-secondary: rgba(248, 250, 252, 0.72);
+      --surface-tint: rgba(15, 23, 42, 0.44);
+      --input-bg: rgba(255, 255, 255, 0.09);
+      --sheet-bg: rgba(14, 19, 34, 0.9);
+    }
+
+    html.light-contrast {
+      --glass-border: rgba(15, 23, 42, 0.14);
+      --glass-highlight: rgba(255, 255, 255, 0.72);
+      --text-primary: #0f172a;
+      --text-secondary: rgba(15, 23, 42, 0.68);
+      --surface-tint: rgba(255, 255, 255, 0.68);
+      --input-bg: rgba(15, 23, 42, 0.06);
+      --sheet-bg: rgba(248, 250, 252, 0.94);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-primary);
+      background-color: #0b1026;
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+    }
+
+    #bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      transition: background 0.55s var(--ios-spring);
+    }
+
+    #bg-contrast-veil {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      transition: background 0.4s ease;
+    }
+
+    /* App Shell with iOS Stacked Depth Effect */
+    #app-shell {
+      min-height: 100dvh;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+      transform-origin: center top;
+      transition: transform 0.42s var(--ios-spring), border-radius 0.42s var(--ios-spring), filter 0.42s var(--ios-spring);
+      will-change: transform;
+    }
+
+    #app-shell.sheet-open {
+      transform: scale(0.94) translateY(8px);
+      border-radius: 28px;
+      filter: brightness(0.72);
+      pointer-events: none;
+    }
+
+    /* Liquid Glass Surfaces */
+    .glass-card {
+      background: var(--surface-tint);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.18);
+    }
+
+    .glass-pill {
+      background: var(--surface-tint);
+      backdrop-filter: saturate(190%) blur(28px);
+      -webkit-backdrop-filter: saturate(190%) blur(28px);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--glass-highlight), 0 14px 36px rgba(0, 0, 0, 0.28);
+    }
+
+    .glass-input {
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .glass-input:focus {
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+    .glass-input option {
+      background: #111827;
+      color: #f8fafc;
+    }
+
+    .tactile {
+      transition: transform 0.18s var(--ios-spring), opacity 0.18s ease, background-color 0.2s ease;
+      cursor: pointer;
+    }
+    .tactile:active {
+      transform: scale(0.97);
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Crisp Cross-Platform Country Code Badge */
+    .country-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 3px 5px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    html.light-contrast .country-chip {
+      background: rgba(15, 23, 42, 0.09);
+      border-color: rgba(15, 23, 42, 0.15);
+    }
+
+    /* Low Confidence Amber Highlight */
+    .low-conf-field {
+      border-color: rgba(251, 191, 36, 0.92) !important;
+      background: rgba(245, 158, 11, 0.16) !important;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25);
+    }
+
+    /* Apple iOS Spring Accordion Engine */
+    .acc-body {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.36s var(--ios-spring), opacity 0.26s ease;
+    }
+    .acc-body.acc-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .acc-inner {
+      overflow: hidden;
+    }
+    .acc-chevron {
+      transition: transform 0.36s var(--ios-spring);
+    }
+    .acc-chevron.rotated {
+      transform: rotate(180deg);
+    }
+
+    /* Clean Collapsing Sticky Top Header */
+    #top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid transparent;
+      transition: background-color 0.28s ease, border-color 0.28s ease, backdrop-filter 0.28s ease;
+    }
+    #top-nav.scrolled {
+      background: var(--surface-tint);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border-bottom-color: var(--glass-border);
+    }
+    #brand-default {
+      transition: opacity 0.26s var(--ios-spring), transform 0.26s var(--ios-spring);
+    }
+    #compact-title-wrap {
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      transition: opacity 0.26s var(--ios-spring), transform 0.26s var(--ios-spring);
+    }
+    #top-nav.scrolled #brand-default {
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+    }
+    #top-nav.scrolled #compact-title-wrap {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    /* Floating Bottom Tab Bar & Spring Indicator */
+    #tab-indicator {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc(25% - 2px);
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+      transition: transform 0.42s var(--ios-spring);
+      pointer-events: none;
+    }
+    html.light-contrast #tab-indicator {
+      background: rgba(15, 23, 42, 0.1);
+      border-color: rgba(15, 23, 42, 0.14);
+    }
+
+    /* Bottom Sheet Backdrop & Panel */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.32s var(--ios-spring);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .sheet-panel {
+      width: 100%;
+      max-width: 460px;
+      max-height: 92dvh;
+      background: var(--sheet-bg);
+      backdrop-filter: saturate(190%) blur(32px);
+      -webkit-backdrop-filter: saturate(190%) blur(32px);
+      border-top: 1px solid var(--glass-border);
+      border-left: 1px solid var(--glass-border);
+      border-right: 1px solid var(--glass-border);
+      border-radius: 28px 28px 0 0;
+      box-shadow: inset 0 1px 0 var(--glass-highlight), 0 -12px 40px rgba(0, 0, 0, 0.35);
+      transform: translateY(100%);
+      transition: transform 0.42s var(--ios-spring);
+      display: flex;
+      flex-direction: column;
+      padding-bottom: env(safe-area-inset-bottom, 12px);
+    }
+    .sheet-backdrop.open .sheet-panel {
+      transform: translateY(0);
+    }
+
+    /* Swipe-Left Receipt Row */
+    .swipe-row-wrap {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+    }
+    .swipe-actions {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: stretch;
+      z-index: 1;
+    }
+    .swipe-front {
+      position: relative;
+      z-index: 2;
+      transition: transform 0.3s var(--ios-spring);
+      will-change: transform;
+    }
+
+    /* Scanning Laser */
+    @keyframes scanLaser {
+      0%, 100% { transform: translateY(0); opacity: 0.7; }
+      50% { transform: translateY(110px); opacity: 1; }
+    }
+    .scan-laser {
+      animation: scanLaser 1.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <div id="bg-layer"></div>
+  <div id="bg-contrast-veil"></div>
+
+  <!-- Hidden File Inputs -->
+  <input id="scan-camera-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleScanForAI(event)" />
+  <input id="scan-album-input" type="file" accept="image/*" class="hidden" onchange="handleScanForAI(event)" />
+  <input id="scan-queue-input" type="file" accept="image/*" multiple class="hidden" onchange="handleQueuePhotos(event)" />
+  <input id="receipt-replace-photo" type="file" accept="image/*" class="hidden" onchange="handleReplaceReceiptPhoto(event)" />
+  <input id="item-photo-camera" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleAddItemPhotos(event)" />
+  <input id="item-photo-gallery" type="file" accept="image/*" multiple class="hidden" onchange="handleAddItemPhotos(event)" />
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="app-shell">
+    <!-- Clean Collapsing Sticky Top Header -->
+    <header id="top-nav" class="px-4">
+      <div class="w-full max-w-[460px] mx-auto flex items-center justify-between gap-2">
+        <div class="relative h-9 flex-1 min-w-0 flex items-center">
+          <!-- Default Brand (Visible at top) -->
+          <div id="brand-default" class="absolute inset-0 flex items-center gap-2">
+            <span class="w-8 h-8 rounded-full glass-card flex items-center justify-center text-sky-400 shrink-0">
+              <svg width="16" height="16" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
+              </svg>
+            </span>
+            <span class="text-sm font-extrabold tracking-tight truncate">旅帳 AI</span>
+          </div>
+          <!-- Compact Scrolled Title -->
+          <div id="compact-title-wrap" class="absolute inset-0 flex items-center gap-1.5 min-w-0">
+            <span id="compact-title" class="text-sm font-bold shrink-0">旅遊總覽</span>
+            <span class="opacity-40 text-xs">·</span>
+            <span id="header-trip-sub" class="text-xs opacity-75 truncate">全部旅程</span>
+          </div>
+        </div>
+
+        <button onclick="openSheet('theme-sheet')" class="tactile px-3 py-1.5 rounded-full glass-card text-xs font-semibold flex items-center gap-1.5 shrink-0" aria-label="調色盤">
+          <svg width="15" height="15" class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 100 18 1.5 1.5 0 001.5-1.5c0-.4-.15-.76-.4-1.03a1.5 1.5 0 011.1-2.47H16a5 5 0 005-5c0-4.42-4.03-8-9-8z" />
+            <circle cx="7.5" cy="10.5" r="1" fill="currentColor" />
+            <circle cx="10.5" cy="7.5" r="1" fill="currentColor" />
+            <circle cx="14.5" cy="7.5" r="1" fill="currentColor" />
+          </svg>
+          <span>調色盤</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-[460px] mx-auto px-4 pt-1 space-y-3.5">
+      <!-- Offline Queue Banner -->
+      <div id="offline-queue-banner" class="hidden glass-card rounded-3xl p-3.5 border-amber-400/40 bg-amber-500/10">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-amber-300">📥 待辨識佇列（<span id="queue-count" class="num">0</span> 張收據）</p>
+            <p class="text-[11px] opacity-75 truncate">連上網路後一鍵批次 AI 辨識</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="processOfflineQueue()" class="tactile px-3 py-1.5 rounded-xl bg-amber-400 text-zinc-950 text-xs font-bold">✨ 批次辨識</button>
+            <button onclick="clearOfflineQueue()" class="tactile px-2 py-1.5 rounded-xl bg-white/10 text-xs">清空</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 1: OVERVIEW (總覽) ==================== -->
+      <section id="tab-overview" class="space-y-3.5">
+        <div class="px-0.5 pt-0.5">
+          <p id="ov-eyebrow" class="text-[11px] font-semibold uppercase tracking-wider opacity-60 num">GLOBAL TRAVEL LEDGER</p>
+          <h1 class="text-[28px] font-extrabold tracking-tight leading-tight">旅遊總覽</h1>
+        </div>
+
+        <!-- Horizontal Trip Switcher Pills -->
+        <div id="trip-switcher-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+        <!-- Main Hero Glass Card -->
+        <div class="glass-card rounded-3xl p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs opacity-70 font-medium">最終實付台幣總計（含刷卡手續費）</p>
+              <p id="ov-bill-twd" class="text-[34px] font-extrabold tracking-tight num leading-tight mt-0.5">NT$0</p>
+              <div class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-bold text-emerald-300 num">
+                <span>扣回饋淨支出</span>
+                <span id="ov-net-twd">NT$0</span>
+              </div>
+            </div>
+            <span id="ov-receipt-count" class="text-[11px] px-2.5 py-1 rounded-full bg-white/10 font-semibold num shrink-0">0 筆</span>
+          </div>
+
+          <!-- 4-Cell Breakdown Grid -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="rounded-2xl bg-white/[0.06] p-2.5">
+              <p class="text-[10px] opacity-65">台幣本金（未含費）</p>
+              <p id="ov-base-twd" class="text-sm font-bold num mt-0.5">NT$0</p>
+            </div>
+            <div class="rounded-2xl bg-white/[0.06] p-2.5">
+              <p class="text-[10px] opacity-65">海外刷卡手續費</p>
+              <p id="ov-fee-twd" class="text-sm font-bold text-amber-300 num mt-0.5">+NT$0</p>
+            </div>
+            <div class="rounded-2xl bg-white/[0.06] p-2.5">
+              <p class="text-[10px] opacity-65">預估信用卡回饋</p>
+              <p id="ov-cb-twd" class="text-sm font-bold text-emerald-300 num mt-0.5">-NT$0</p>
+            </div>
+            <div class="rounded-2xl bg-white/[0.06] p-2.5">
+              <p class="text-[10px] opacity-65">預估 2026 退稅</p>
+              <p id="ov-tax-twd" class="text-sm font-bold text-sky-300 num mt-0.5">-NT$0</p>
+            </div>
+          </div>
+
+          <!-- Active Trip Budget Progress + Daily Remaining Budget -->
+          <div id="ov-daily-budget-box" class="hidden rounded-2xl bg-sky-500/15 border border-sky-400/25 p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-sky-300">📅 每日剩餘可用預算建議</span>
+              <span id="ov-budget-pct" class="font-bold num">0%</span>
+            </div>
+            <p id="ov-daily-budget-text" class="text-xs opacity-90 num"></p>
+            <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
+              <div id="ov-budget-bar" class="h-full bg-sky-400 rounded-full transition-all duration-500" style="width:0%"></div>
+            </div>
+          </div>
+
+          <!-- Native Currency Summary Pills -->
+          <div id="ov-currency-pills" class="flex flex-wrap gap-1.5"></div>
+
+          <!-- Quick Action Pills -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
+            <button onclick="openTaxFreeSheet()" class="tactile shrink-0 py-2 px-3 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold flex items-center gap-1.5">
+              <span>🛂</span><span>2026 退稅追蹤</span>
+            </button>
+            <button onclick="openSplitSheet()" class="tactile shrink-0 py-2 px-3 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-bold flex items-center gap-1.5">
+              <span>🤝</span><span>代購／分帳請款</span>
+            </button>
+            <button onclick="openQueueOrCapture()" class="tactile shrink-0 py-2 px-3 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold flex items-center gap-1.5">
+              <span>📥</span><span>待辨識佇列</span><span id="ov-queue-pill-cnt" class="px-1.5 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] num">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Card 1: Credit Card Cashback & Cap Dashboard -->
+        <div class="glass-card rounded-3xl p-4">
+          <div onclick="toggleAcc('ov-cards')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h2 class="text-sm font-bold">💳 信用卡回饋與上限追蹤</h2>
+                <span id="ov-cards-warn-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 font-bold">⚠️ 快達上限</span>
+              </div>
+              <p id="ov-cards-summary" class="text-[11px] opacity-65 mt-0.5 num truncate">尚無信用卡消費</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="event.stopPropagation(); switchTab('settings'); setAccOpen('set-cards', true)" class="tactile text-[11px] text-sky-300 font-semibold px-2 py-1 rounded-lg hover:bg-white/10">管理卡片 →</button>
+              <svg id="chev-ov-cards" width="16" height="16" class="acc-chevron w-4 h-4 opacity-60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </div>
+          </div>
+          <div id="acc-ov-cards" class="acc-body">
+            <div class="acc-inner">
+              <div id="ov-card-dashboard" class="space-y-2.5 pt-3"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Card 2: Category Breakdown -->
+        <div class="glass-card rounded-3xl p-4">
+          <div onclick="toggleAcc('ov-cats')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold">📊 分類消費佔比</h2>
+              <p id="ov-cats-summary" class="text-[11px] opacity-65 mt-0.5 num truncate">帳單實付台幣</p>
+            </div>
+            <svg id="chev-ov-cats" width="16" height="16" class="acc-chevron w-4 h-4 opacity-60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div id="acc-ov-cats" class="acc-body">
+            <div class="acc-inner">
+              <div id="ov-category-list" class="space-y-3 pt-3"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Card 3: Country & Currency Breakdown -->
+        <div class="glass-card rounded-3xl p-4">
+          <div onclick="toggleAcc('ov-countries')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold">🌍 各國消費與幣別分佈</h2>
+              <p id="ov-countries-summary" class="text-[11px] opacity-65 mt-0.5 num truncate">點擊展開各國統計</p>
+            </div>
+            <svg id="chev-ov-countries" width="16" height="16" class="acc-chevron w-4 h-4 opacity-60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div id="acc-ov-countries" class="acc-body">
+            <div class="acc-inner">
+              <div id="ov-countries-list" class="space-y-2.5 pt-3"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: TRIPS (旅程) ==================== -->
+      <section id="tab-trips" class="hidden space-y-3.5">
+        <div class="flex items-end justify-between px-0.5 pt-0.5">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider opacity-60">TRIPS</p>
+            <h1 class="text-[28px] font-extrabold tracking-tight leading-tight">旅程管理</h1>
+          </div>
+          <button onclick="openTripEditor(null)" class="tactile px-3.5 py-2 rounded-2xl bg-sky-500 text-white text-xs font-bold shadow-lg shadow-sky-500/25">＋ 新增旅程</button>
+        </div>
+
+        <!-- Auto-Assign Banner -->
+        <div id="auto-assign-banner" class="hidden glass-card rounded-3xl p-4 border-emerald-400/30 bg-emerald-500/10 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-emerald-300">✨ 發現可自動歸類的收據</p>
+            <p id="auto-assign-desc" class="text-[11px] opacity-80 mt-0.5"></p>
+          </div>
+          <button onclick="autoAssignUncategorized()" class="tactile shrink-0 px-3 py-1.5 rounded-xl bg-emerald-400 text-zinc-950 text-xs font-bold">一鍵自動歸類</button>
+        </div>
+
+        <div id="trips-list" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== TAB 3: DETAILS (明細) ==================== -->
+      <section id="tab-details" class="hidden space-y-3.5">
+        <div class="px-0.5 pt-0.5">
+          <p class="text-[11px] font-semibold uppercase tracking-wider opacity-60">RECEIPTS &amp; COMPARE</p>
+          <h1 class="text-[28px] font-extrabold tracking-tight leading-tight">消費明細</h1>
+        </div>
+
+        <!-- 3-Mode Segmented Control -->
+        <div class="glass-card rounded-2xl p-1 grid grid-cols-3 gap-1">
+          <button id="seg-list" onclick="setDetailMode('list')" class="tactile py-1.5 rounded-xl text-xs font-bold bg-white/20">📋 列表</button>
+          <button id="seg-gallery" onclick="setDetailMode('gallery')" class="tactile py-1.5 rounded-xl text-xs font-semibold opacity-70">🖼️ 照片牆</button>
+          <button id="seg-compare" onclick="setDetailMode('compare')" class="tactile py-1.5 rounded-xl text-xs font-semibold opacity-70">🏷️ 商品比價</button>
+        </div>
+
+        <!-- Search + Collapsible Filter Button -->
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <svg width="16" height="16" class="w-4 h-4 opacity-50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+            <input id="detail-search" type="text" placeholder="搜尋店名、商品（例：合利他命、EVE）..." oninput="renderDetails()" class="w-full pl-10 pr-4 py-2.5 rounded-2xl glass-input text-sm" />
+          </div>
+          <button id="detail-filter-toggle-btn" onclick="toggleAcc('detail-filters')" class="tactile shrink-0 px-3 py-2.5 rounded-2xl glass-card text-xs font-semibold flex items-center gap-1.5">
+            <span>篩選</span>
+            <span id="detail-filter-badge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-sky-400 text-zinc-950 text-[10px] font-bold flex items-center justify-center num">0</span>
+            <svg id="chev-detail-filters" width="14" height="14" class="acc-chevron w-3.5 h-3.5 opacity-60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+        </div>
+
+        <!-- Collapsible Filter Drawer -->
+        <div id="detail-filters-wrap">
+          <div id="acc-detail-filters" class="acc-body">
+            <div class="acc-inner glass-card rounded-2xl p-3 space-y-2.5">
+              <div class="space-y-1">
+                <p class="text-[10px] font-semibold opacity-60">快速條件</p>
+                <div id="quick-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+              </div>
+              <div class="space-y-1">
+                <p class="text-[10px] font-semibold opacity-60">國家</p>
+                <div id="country-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+              </div>
+              <div class="space-y-1">
+                <p class="text-[10px] font-semibold opacity-60">分類</p>
+                <div id="category-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p id="swipe-hint-text" class="text-[11px] opacity-55 px-1">💡 卡片可往左滑動或使用底部快捷鈕：補拍物品照、編輯或刪除</p>
+
+        <div id="detail-content" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== TAB 4: SETTINGS (設定 - 5大區塊預設摺疊) ==================== -->
+      <section id="tab-settings" class="hidden space-y-3">
+        <div class="px-0.5 pt-0.5">
+          <p class="text-[11px] font-semibold uppercase tracking-wider opacity-60">PREFERENCES</p>
+          <h1 class="text-[28px] font-extrabold tracking-tight leading-tight">系統設定</h1>
+        </div>
+
+        <!-- 1. Gemini AI Connection -->
+        <div class="glass-card rounded-3xl p-4">
+          <div onclick="toggleAcc('set-ai')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-bold">🤖 Gemini AI 連線設定</h2>
+                <span id="set-ai-status" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">內建可用</span>
+              </div>
+              <p id="set-ai-summary" class="text-[11px] opacity-65 mt-0.5 truncate">模型：gemini-2.5-flash</p>
+            </div>
+            <svg id="chev-set-ai" width="16" height="16" class="acc-chevron w-4 h-4 opacity-60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div id="acc-set-ai" class="acc-body">
+            <div class="acc-inner pt-3 space-y-3">
+              <div>
+                <label class="text-[11px] opacity-70 block mb-1">辨識模型選擇</label>
+                <select id="setting-model" onchange="saveAiSettings()" class="w-full px-3 py-2 rounded-xl glass-input text-xs">
+                  <option value="gemini-2.5-flash">gemini-2.5-flash（極速推薦）</option>
+                  <option value="gemini-2.5-pro">gemini-2.5-pro（高精度複雜收據）</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] opacity-70 block mb-1">Google AI Studio API Key（獨立部署於手機時填寫）</label>
+                <div class="relative">
+                  <input id="setting-apikey" type="password" placeholder="留空使用預設環境金鑰..." class="w-full pl-3.5 pr-12 py-2.5 rounded-xl glass-input text-xs" />
+                  <button type="button" onclick="toggleApiKeyVis()" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] opacity-70">顯示</button>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="saveAiSettings(true)" class="tactile flex-1 py-2.5 rounded-xl bg-sky-500 text-white text-xs font-bold">儲存連線設定</button>
+                <button onclick="clearApiKey()" class="tactile px-4 py-2.5 rounded-xl bg-white/10 text-xs font-semibold">清除 Key</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Credit Cards Management -->
+        <div class="glass-card rounded-3xl p-4">
+          <div onclick="toggleAcc('set-cards')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold">💳 海外信用卡管理</h2>
+              <p id="set-cards-summary" class="text-[11px] opacity-65 mt-0.5 truncate">共 9 張・點擊展開管理</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="event.stopPropagation(); openCardEditor(null)" class="tactile px-2.5 py-1 rounded-xl bg-sky-500/20 border border-sky-400/30 text-sky-300 text-xs font-bold">＋ 新增</button>
+              <svg id="chev-set-cards" width="16" height="16" class="acc-chevron w-4 h-4 opacity-60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </div>
+          </div>
+          <div id="acc-set-cards" class="acc-body">
+            <div class="acc-inner">
+              <div id="settings-cards-list" class="space-y-2 pt-3"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Countries & Currencies -->
+        <div class="glass-card rounded-3xl p-4">
+          <div onclick="toggleAcc('set-countries')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold">🌏 國家與幣別管理</h2>
+              <p id="set-countries-summary" class="text-[11px] opacity-65 mt-0.5 truncate">已啟用 15 個國家</p>
+            </div>
+            <svg id="chev-set-countries" width="16" height="16" class="acc-chevron w-4 h-4 opacity-60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div id="acc-set-countries" class="acc-body">
+            <div class="acc-inner pt-3 space-y-3">
+              <div class="grid grid-cols-4 gap-2">
+                <input id="custom-c-code" type="text" placeholder="代碼(2碼)" maxlength="2" class="px-2 py-2 rounded-xl glass-input text-center text-xs uppercase" />
+                <input id="custom-c-name" type="text" placeholder="國家名稱" class="col-span-2 px-3 py-2 rounded-xl glass-input text-xs" />
+                <input id="custom-c-cur" type="text" placeholder="幣別(3碼)" maxlength="3" class="px-2 py-2 rounded-xl glass-input text-center text-xs uppercase" />
+              </div>
+              <button onclick="addCustomCountry()" class="tactile w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold">＋ 加入自訂國家</button>
+              <div id="settings-countries-chips" class="flex flex-wrap gap-1.5 pt-1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. IndexedDB Storage & Data Backup -->
+        <div class="glass-card rounded-3xl p-4">
+          <div onclick="toggleAcc('set-export')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold">💾 照片空間與資料備份</h2>
+              <p id="idb-stats-badge" class="text-[11px] opacity-65 mt-0.5 num">計算中...</p>
+            </div>
+            <svg id="chev-set-export" width="16" height="16" class="acc-chevron w-4 h-4 opacity-60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div id="acc-set-export" class="acc-body">
+            <div class="acc-inner pt-3 space-y-2.5">
+              <button onclick="exportCSV('current')" class="tactile w-full py-2.5 px-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold flex justify-between items-center">
+                <span>匯出「目前旅程」Excel CSV</span>
+                <span class="text-[10px] opacity-80">UTF-8 BOM</span>
+              </button>
+              <button onclick="exportCSV('all')" class="tactile w-full py-2.5 px-3.5 rounded-xl bg-white/10 text-xs font-semibold flex justify-between items-center">
+                <span>匯出「全部旅程」Excel CSV</span>
+                <span class="text-[10px] opacity-65">含信用卡/手續費/退稅</span>
+              </button>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="exportJSON(true)" class="tactile py-2.5 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-bold">完整備份 (含照片)</button>
+                <button onclick="exportJSON(false)" class="tactile py-2.5 rounded-xl bg-white/10 text-xs font-semibold">輕量備份 (僅文字)</button>
+              </div>
+              <button onclick="document.getElementById('json-import-input').click()" class="tactile w-full py-2.5 rounded-xl bg-white/10 text-xs font-semibold">📂 還原 JSON 備份（自動還原照片）</button>
+              <input id="json-import-input" type="file" accept="application/json,.json" class="hidden" onchange="importJSON(event)" />
+              <button onclick="resetDemoData()" class="tactile w-full py-2 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs font-semibold">🔄 重置為預設示範資料</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. iPhone PWA Guide -->
+        <div class="glass-card rounded-3xl p-4">
+          <div onclick="toggleAcc('set-pwa')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold">📱 加入 iPhone 主畫面（PWA 教學）</h2>
+              <p class="text-[11px] opacity-65 mt-0.5">隱藏網址列，享有原生 App 手感</p>
+            </div>
+            <svg id="chev-set-pwa" width="16" height="16" class="acc-chevron w-4 h-4 opacity-60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div id="acc-set-pwa" class="acc-body">
+            <div class="acc-inner pt-3 text-xs opacity-80 space-y-1.5 leading-relaxed">
+              <p>1. 使用 iPhone <strong>Safari</strong> 開啟本網頁。</p>
+              <p>2. 點擊底部工具列的 <strong>「分享」</strong> 按鈕（方框向上箭頭）。</p>
+              <p>3. 往下滑選擇 <strong>「加入主畫面」</strong> 並點「新增」，即可全螢幕獨立開啟使用！</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== FLOATING LIQUID GLASS TAB BAR + CAMERA FAB ==================== -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 px-4 pointer-events-none" style="padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));">
+    <div class="max-w-[460px] mx-auto flex items-center gap-3">
+      <div class="glass-pill rounded-full p-1 flex-1 relative grid grid-cols-4 pointer-events-auto">
+        <div id="tab-indicator"></div>
+        <button onclick="switchTab('overview')" data-tab="overview" class="tab-btn relative z-10 py-2 flex flex-col items-center justify-center gap-0.5">
+          <svg width="20" height="20" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span class="text-[10px] font-bold">總覽</span>
+        </button>
+        <button onclick="switchTab('trips')" data-tab="trips" class="tab-btn relative z-10 py-2 flex flex-col items-center justify-center gap-0.5 opacity-65">
+          <svg width="20" height="20" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="text-[10px] font-bold">旅程</span>
+        </button>
+        <button onclick="switchTab('details')" data-tab="details" class="tab-btn relative z-10 py-2 flex flex-col items-center justify-center gap-0.5 opacity-65">
+          <svg width="20" height="20" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+          <span class="text-[10px] font-bold">明細</span>
+        </button>
+        <button onclick="switchTab('settings')" data-tab="settings" class="tab-btn relative z-10 py-2 flex flex-col items-center justify-center gap-0.5 opacity-65">
+          <svg width="20" height="20" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span class="text-[10px] font-bold">設定</span>
+        </button>
+      </div>
+
+      <!-- Independent Right Circular Glass Camera Scan FAB -->
+      <button onclick="openSheet('scan-action-sheet')" class="tactile pointer-events-auto w-14 h-14 rounded-full bg-gradient-to-tr from-sky-500 to-indigo-500 border border-white/30 shadow-xl shadow-sky-500/35 flex items-center justify-center text-white shrink-0" aria-label="掃描收據">
+        <svg width="24" height="24" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== SCAN ACTION SHEET ==================== -->
+  <div id="scan-action-sheet" class="sheet-backdrop" onclick="if(event.target===this) closeSheet('scan-action-sheet')">
+    <div class="sheet-panel px-5 pt-3 pb-6">
+      <div class="sheet-grabber w-10 h-1.5 rounded-full bg-white/30 mx-auto mb-4 cursor-grab"></div>
+      <h3 class="text-base font-bold text-center mb-4">新增消費紀錄</h3>
+      <div class="space-y-2.5">
+        <button onclick="closeSheet('scan-action-sheet'); document.getElementById('scan-camera-input').click()" class="tactile w-full p-3.5 rounded-2xl bg-sky-500/20 border border-sky-400/35 flex items-center gap-3.5 text-left">
+          <span class="text-2xl">📷</span>
+          <div>
+            <p class="text-sm font-bold text-sky-300">拍照掃描收據（AI 辨識）</p>
+            <p class="text-[11px] opacity-75">即時辨識國家、幣別、品項翻譯與當日匯率</p>
+          </div>
+        </button>
+        <button onclick="closeSheet('scan-action-sheet'); document.getElementById('scan-album-input').click()" class="tactile w-full p-3.5 rounded-2xl bg-indigo-500/20 border border-indigo-400/35 flex items-center gap-3.5 text-left">
+          <span class="text-2xl">🖼️</span>
+          <div>
+            <p class="text-sm font-bold text-indigo-300">從相簿選取收據</p>
+            <p class="text-[11px] opacity-75">選擇已拍好的收據照片進行 AI 解析</p>
+          </div>
+        </button>
+        <button onclick="closeSheet('scan-action-sheet'); document.getElementById('scan-queue-input').click()" class="tactile w-full p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center gap-3.5 text-left">
+          <span class="text-2xl">📥</span>
+          <div>
+            <p class="text-sm font-bold text-amber-300">離線快拍暫存佇列（支援多選）</p>
+            <p class="text-[11px] opacity-75">現場沒訊號先存圖，回飯店一鍵批次辨識</p>
+          </div>
+        </button>
+        <button onclick="closeSheet('scan-action-sheet'); openReceiptEditor(null)" class="tactile w-full p-3.5 rounded-2xl bg-white/10 border border-white/15 flex items-center gap-3.5 text-left">
+          <span class="text-2xl">✍️</span>
+          <div>
+            <p class="text-sm font-bold">手動記帳</p>
+            <p class="text-[11px] opacity-75">適用於販賣機、交通卡加值或無收據消費</p>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== AI SCANNING OVERLAY ==================== -->
+  <div id="ai-loading-overlay" class="fixed inset-0 z-[80] bg-black/75 backdrop-blur-xl hidden items-center justify-center p-6">
+    <div class="glass-card rounded-3xl p-6 max-w-xs w-full text-center space-y-4">
+      <div class="relative w-32 h-32 mx-auto rounded-2xl bg-white/5 border border-sky-400/40 overflow-hidden flex items-center justify-center">
+        <span class="text-4xl">🧾</span>
+        <div class="scan-laser absolute top-0 left-0 right-0 h-1 bg-sky-400 shadow-[0_0_16px_#38bdf8]"></div>
+      </div>
+      <div>
+        <p id="ai-loading-title" class="text-sm font-bold text-sky-300">Gemini AI 正在解析收據...</p>
+        <p id="ai-loading-sub" class="text-xs opacity-70 mt-1">自動辨識國家、品項翻譯與當日匯率</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RECEIPT EDITOR SHEET ==================== -->
+  <div id="editor-sheet" class="sheet-backdrop" onclick="if(event.target===this) closeSheet('editor-sheet')">
+    <div class="sheet-panel">
+      <div class="sheet-grabber pt-3 pb-2 px-5 shrink-0">
+        <div class="w-10 h-1.5 rounded-full bg-white/30 mx-auto mb-3 cursor-grab"></div>
+        <div class="flex items-center justify-between">
+          <h3 id="editor-title" class="text-base font-bold">編輯收據</h3>
+          <button onclick="closeSheet('editor-sheet')" class="text-xs opacity-70 px-2 py-1">關閉</button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-5 pb-4 space-y-3.5">
+        <div id="ed-low-conf-banner" class="hidden rounded-2xl bg-amber-500/15 border border-amber-400/40 p-3 text-xs text-amber-200">
+          ⚠️ AI 偵測到部分欄位反光或印刷較淡，已以琥珀色框線高亮標示，請快速核對。
+        </div>
+
+        <!-- Collapsible: Receipt Original Photo + Item Photos -->
+        <div class="glass-card rounded-2xl p-3.5">
+          <div onclick="toggleAcc('ed-photos', false)" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <span class="text-xs font-bold">📷 收據原圖與實際物品照片 <span id="ed-photos-cnt" class="opacity-60 font-normal num"></span></span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="event.stopPropagation(); document.getElementById('item-photo-camera').click()" class="tactile text-[11px] px-2 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-semibold">📷 拍物品</button>
+              <svg id="chev-ed-photos" width="16" height="16" class="acc-chevron w-4 h-4 opacity-60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </div>
+          </div>
+          <div id="acc-ed-photos" class="acc-body">
+            <div class="acc-inner pt-3 space-y-2.5">
+              <div class="flex gap-1.5 flex-wrap">
+                <button type="button" onclick="document.getElementById('receipt-replace-photo').click()" class="tactile text-[11px] px-2.5 py-1 rounded-lg bg-white/10 font-medium">更換收據原圖</button>
+                <button type="button" onclick="document.getElementById('item-photo-gallery').click()" class="tactile text-[11px] px-2.5 py-1 rounded-lg bg-white/10 font-medium">🖼️ 相簿多選物品 (最多12張)</button>
+              </div>
+              <div id="ed-photos-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Store Names -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] opacity-70 block mb-1">商店名稱（繁中）</label>
+            <input id="ed-store-zh" type="text" placeholder="例：松本清 新宿東口店" class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
+          </div>
+          <div>
+            <label class="text-[11px] opacity-70 block mb-1">原店名（外文）</label>
+            <input id="ed-store-orig" type="text" placeholder="例：マツモトキヨシ" class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
+          </div>
+        </div>
+
+        <!-- Date & Trip Auto-Match -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] opacity-70 block mb-1">消費日期</label>
+            <input id="ed-date" type="date" onchange="onEditorDateChange()" class="w-full px-3 py-2 rounded-xl glass-input text-xs num" />
+          </div>
+          <div>
+            <label class="text-[11px] opacity-70 block mb-1">所屬旅程</label>
+            <select id="ed-trip" class="w-full px-3 py-2 rounded-xl glass-input text-xs"></select>
+          </div>
+        </div>
+        <div id="ed-trip-match-hint" class="hidden rounded-xl px-3 py-2 text-[11px] flex items-center justify-between gap-2"></div>
+
+        <!-- Country & Category -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] opacity-70 block mb-1">國家與幣別</label>
+            <select id="ed-country" onchange="onEditorCountryChange()" class="w-full px-3 py-2 rounded-xl glass-input text-xs"></select>
+          </div>
+          <div>
+            <label class="text-[11px] opacity-70 block mb-1">消費分類</label>
+            <select id="ed-category" class="w-full px-3 py-2 rounded-xl glass-input text-xs">
+              <option value="藥妝購物">💊 藥妝購物</option>
+              <option value="美食餐飲">🍜 美食餐飲</option>
+              <option value="服飾精品">🛍️ 服飾精品</option>
+              <option value="交通移動">🚅 交通移動</option>
+              <option value="住宿飯店">🏨 住宿飯店</option>
+              <option value="景點門票">🎡 景點門票</option>
+              <option value="超商雜貨">🏪 超商雜貨</option>
+              <option value="其他消費">📦 其他消費</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Amount & Exchange Rate -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] opacity-70 block mb-1">消費總金額（<span id="ed-cur-label">JPY</span>）</label>
+            <input id="ed-total" type="number" step="any" oninput="updateEditorLiveCalc()" class="w-full px-3 py-2 rounded-xl glass-input text-sm font-bold num" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] opacity-70">當日匯率 (→TWD)</label>
+              <button type="button" onclick="fetchEditorHistoricalRate(true)" class="text-[10px] text-sky-300 font-semibold">🔄 重抓</button>
+            </div>
+            <input id="ed-rate" type="number" step="0.0001" oninput="updateEditorLiveCalc()" class="w-full px-3 py-2 rounded-xl glass-input text-sm font-bold num" />
+          </div>
+        </div>
+
+        <!-- Payment & Credit Card -->
+        <div class="space-y-2.5">
+          <div>
+            <label class="text-[11px] opacity-70 block mb-1">付款方式</label>
+            <select id="ed-payment" onchange="toggleEditorCardSection(); updateEditorLiveCalc()" class="w-full px-3 py-2 rounded-xl glass-input text-xs">
+              <option value="信用卡">💳 信用卡</option>
+              <option value="現金">💴 現金</option>
+              <option value="電子支付">📱 電子支付 (Suica / PayPay / Apple Pay)</option>
+            </select>
+          </div>
+
+          <div id="ed-card-box" class="rounded-2xl bg-white/[0.06] p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="text-[11px] font-bold">選擇刷卡銀行 / 信用卡</label>
+              <button type="button" onclick="openCardEditor(null)" class="text-[10px] text-sky-300 font-semibold">＋ 新增卡片</button>
+            </div>
+            <select id="ed-card-id" onchange="onEditorCardChange()" class="w-full px-3 py-2 rounded-xl glass-input text-xs"></select>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] opacity-65 block mb-0.5">海外手續費 (%)</label>
+                <input id="ed-fee-rate" type="number" step="0.1" oninput="updateEditorLiveCalc()" class="w-full px-2.5 py-1.5 rounded-xl glass-input text-xs num" />
+              </div>
+              <div>
+                <label class="text-[10px] opacity-65 block mb-0.5">預估海外回饋 (%)</label>
+                <input id="ed-cb-rate" type="number" step="0.1" oninput="updateEditorLiveCalc()" class="w-full px-2.5 py-1.5 rounded-xl glass-input text-xs num" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible: 2026 Japan New Tax-Refund Settings -->
+        <div class="glass-card rounded-2xl p-3.5">
+          <div onclick="toggleAcc('ed-tax', false)" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <span class="text-xs font-bold">🛂 2026 日本先付後退設定</span>
+            <svg id="chev-ed-tax" width="16" height="16" class="acc-chevron w-4 h-4 opacity-60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div id="acc-ed-tax" class="acc-body">
+            <div class="acc-inner pt-3 space-y-2.5">
+              <select id="ed-tax-mode" onchange="toggleEditorTaxSection(); updateEditorLiveCalc()" class="w-full px-3 py-2 rounded-xl glass-input text-xs">
+                <option value="none">一般含稅（無退稅）</option>
+                <option value="new_refund">🛂 2026 新制出境退稅（結帳先付含稅）</option>
+              </select>
+              <div id="ed-tax-details" class="hidden space-y-2.5">
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="text-[10px] opacity-65 block mb-0.5">消費稅率</label>
+                    <select id="ed-tax-rate" onchange="updateEditorLiveCalc()" class="w-full px-2.5 py-1.5 rounded-xl glass-input text-xs">
+                      <option value="10">10% 一般商品</option>
+                      <option value="8">8% 食品輕減稅率</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="text-[10px] opacity-65 block mb-0.5">行李查驗位置</label>
+                    <select id="ed-luggage" class="w-full px-2.5 py-1.5 rounded-xl glass-input text-xs">
+                      <option value="託運行李">🧳 託運行李（先查驗再託運）</option>
+                      <option value="隨身手提">🎒 隨身手提</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label class="text-[10px] opacity-65 block mb-0.5">退稅進度階段</label>
+                  <select id="ed-tax-stage" class="w-full px-2.5 py-1.5 rounded-xl glass-input text-xs">
+                    <option value="1">1. 已購含稅</option>
+                    <option value="2">2. 待海關查驗</option>
+                    <option value="3">3. 海關已驗</option>
+                    <option value="4">4. 退稅入帳</option>
+                  </select>
+                </div>
+                <div class="rounded-xl bg-emerald-500/15 border border-emerald-400/25 px-3 py-2 flex justify-between items-center text-xs">
+                  <span class="text-emerald-200">預估出境可退稅額</span>
+                  <span id="ed-tax-est-text" class="font-bold text-emerald-300 num">0 (≈ NT$0)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Line Items + Proxy Shopping Owner -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold">商品明細與代購歸屬</label>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="sumItemsToTotal()" class="tactile text-[11px] px-2.5 py-1 rounded-lg bg-white/10">加總品項</button>
+              <button type="button" onclick="addEditorItemRow()" class="tactile text-[11px] px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-semibold">＋ 新增品項</button>
+            </div>
+          </div>
+          <div id="ed-items-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Live TWD Breakdown Bar -->
+        <div class="rounded-2xl bg-sky-500/15 border border-sky-400/30 p-3.5 space-y-1.5 text-xs num">
+          <div class="flex justify-between opacity-85">
+            <span>換算台幣本金</span>
+            <span id="live-base-twd">NT$0</span>
+          </div>
+          <div class="flex justify-between opacity-85">
+            <span>海外刷卡手續費</span>
+            <span id="live-fee-twd" class="text-amber-300">+NT$0</span>
+          </div>
+          <div class="flex justify-between font-extrabold text-sm pt-1 border-t border-white/15">
+            <span>最終實付台幣總計</span>
+            <span id="live-bill-twd">NT$0</span>
+          </div>
+          <div class="flex justify-between text-[11px] text-emerald-300">
+            <span>預估回饋 / 扣回饋淨額</span>
+            <span id="live-net-twd">回饋 NT$0 · 淨 NT$0</span>
+          </div>
+        </div>
+
+        <div id="ed-delete-wrap" class="hidden pt-1">
+          <button type="button" onclick="deleteEditingReceipt()" class="tactile w-full py-2.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold">🗑️ 刪除此筆收據</button>
+        </div>
+      </div>
+
+      <div class="px-5 pt-3 pb-2 border-t border-white/10 shrink-0">
+        <button onclick="saveReceiptFromEditor()" class="tactile w-full py-3.5 rounded-2xl bg-sky-500 text-white text-sm font-bold shadow-lg shadow-sky-500/30">儲存收據</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2026 JAPAN TAX-FREE TRACKER SHEET ==================== -->
+  <div id="taxfree-sheet" class="sheet-backdrop" onclick="if(event.target===this) closeSheet('taxfree-sheet')">
+    <div class="sheet-panel">
+      <div class="sheet-grabber pt-3 pb-2 px-5 shrink-0">
+        <div class="w-10 h-1.5 rounded-full bg-white/30 mx-auto mb-3 cursor-grab"></div>
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">🛂 2026 日本新制退稅追蹤</h3>
+          <button onclick="closeSheet('taxfree-sheet')" class="text-xs opacity-70 px-2 py-1">關閉</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 pb-6 space-y-3.5">
+        <div class="rounded-2xl bg-amber-500/15 border border-amber-400/35 p-3.5 text-xs space-y-1.5 leading-relaxed">
+          <p class="font-bold text-amber-300">📢 2026/11/1 日本退稅新制「先付後退」提醒</p>
+          <p class="opacity-85">結帳一律先付<strong>含稅金額</strong>（取消消耗品密封袋）。離境當日務必於<strong>託運行李前</strong>，先至機場海關查驗商品與護照，確認出境後才會退還稅款。</p>
+        </div>
+
+        <!-- Collapsible ¥5,000 Threshold Calculator -->
+        <div class="glass-card rounded-2xl p-4">
+          <div onclick="toggleAcc('tf-calc')" class="flex items-center justify-between cursor-pointer select-none">
+            <p class="text-xs font-bold">🧮 ¥5,000（未稅）免稅門檻即時試算機</p>
+            <svg id="chev-tf-calc" width="16" height="16" class="acc-chevron w-4 h-4 opacity-60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div id="acc-tf-calc" class="acc-body">
+            <div class="acc-inner pt-3 space-y-2.5">
+              <div class="grid grid-cols-3 gap-2">
+                <input id="tf-calc-jpy" type="number" placeholder="輸入日幣" value="5500" oninput="runTaxCalc()" class="col-span-2 px-3 py-2 rounded-xl glass-input text-sm font-bold num" />
+                <select id="tf-calc-type" onchange="runTaxCalc()" class="px-2 py-2 rounded-xl glass-input text-xs">
+                  <option value="inc">含稅價</option>
+                  <option value="exc">未稅價</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="tf-calc-rate" onchange="runTaxCalc()" class="px-2.5 py-2 rounded-xl glass-input text-xs">
+                  <option value="10">10% 一般消費稅</option>
+                  <option value="8">8% 食品輕減稅率</option>
+                </select>
+                <select id="tf-calc-fee" onchange="runTaxCalc()" class="px-2.5 py-2 rounded-xl glass-input text-xs">
+                  <option value="0">0% 手續費 (藥妝/電器)</option>
+                  <option value="1.55">1.55% 百貨手續費</option>
+                </select>
+              </div>
+              <div id="tf-calc-result" class="rounded-xl p-3 bg-white/[0.06] text-xs space-y-1 num"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="taxfree-list" class="space-y-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PROXY SHOPPING / SPLIT BILL SHEET ==================== -->
+  <div id="split-sheet" class="sheet-backdrop" onclick="if(event.target===this) closeSheet('split-sheet')">
+    <div class="sheet-panel">
+      <div class="sheet-grabber pt-3 pb-2 px-5 shrink-0">
+        <div class="w-10 h-1.5 rounded-full bg-white/30 mx-auto mb-3 cursor-grab"></div>
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">🤝 代購／同行分帳請款</h3>
+          <button onclick="closeSheet('split-sheet')" class="text-xs opacity-70 px-2 py-1">關閉</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 pb-6 space-y-3">
+        <p class="text-xs opacity-70">依商品歸屬人自動按比例分攤當日匯率與海外刷卡手續費，一鍵複製台幣請款明細貼到 LINE。</p>
+        <div id="split-people-list" class="space-y-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== THEME CUSTOMIZER SHEET ==================== -->
+  <div id="theme-sheet" class="sheet-backdrop" onclick="if(event.target===this) closeSheet('theme-sheet')">
+    <div class="sheet-panel">
+      <div class="sheet-grabber pt-3 pb-2 px-5 shrink-0">
+        <div class="w-10 h-1.5 rounded-full bg-white/30 mx-auto mb-3 cursor-grab"></div>
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">🎨 主題調色盤</h3>
+          <button onclick="closeSheet('theme-sheet')" class="text-xs opacity-70 px-2 py-1">完成</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 pb-6 space-y-4">
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-white/10">
+          <button id="th-mode-grad" onclick="setThemeMode('gradient')" class="tactile py-2 rounded-xl text-xs font-bold">🌈 漸層顏色</button>
+          <button id="th-mode-solid" onclick="setThemeMode('solid')" class="tactile py-2 rounded-xl text-xs font-bold">🎨 單一顏色</button>
+        </div>
+
+        <div id="th-grad-panel" class="space-y-3">
+          <button onclick="randomizeGradient()" class="tactile w-full py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-purple-500 text-white text-xs font-bold">🎲 隨機漸層</button>
+          <div id="th-grad-presets" class="grid grid-cols-3 gap-2"></div>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="text-xs space-y-1 block">
+              <span class="opacity-70">起始色</span>
+              <input id="th-g1" type="color" oninput="updateCustomGradient()" class="w-full h-9 rounded-xl cursor-pointer bg-transparent" />
+            </label>
+            <label class="text-xs space-y-1 block">
+              <span class="opacity-70">結束色</span>
+              <input id="th-g2" type="color" oninput="updateCustomGradient()" class="w-full h-9 rounded-xl cursor-pointer bg-transparent" />
+            </label>
+          </div>
+          <label class="text-xs block space-y-1">
+            <div class="flex justify-between"><span class="opacity-70">漸層角度</span><span id="th-angle-val" class="num">145°</span></div>
+            <input id="th-angle" type="range" min="0" max="360" oninput="updateCustomGradient()" class="w-full accent-sky-400" />
+          </label>
+        </div>
+
+        <div id="th-solid-panel" class="hidden space-y-3">
+          <button onclick="randomizeSolid()" class="tactile w-full py-2.5 rounded-2xl bg-white/15 text-xs font-bold">🎲 隨機單色</button>
+          <div id="th-solid-presets" class="grid grid-cols-4 gap-2"></div>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="text-xs space-y-1 block">
+              <span class="opacity-70">背景主色</span>
+              <input id="th-sbg" type="color" oninput="updateCustomSolid()" class="w-full h-9 rounded-xl cursor-pointer bg-transparent" />
+            </label>
+            <label class="text-xs space-y-1 block">
+              <span class="opacity-70">強調色</span>
+              <input id="th-sacc" type="color" oninput="updateCustomSolid()" class="w-full h-9 rounded-xl cursor-pointer bg-transparent" />
+            </label>
+          </div>
+        </div>
+
+        <label class="text-xs block space-y-1 pt-2 border-t border-white/10">
+          <div class="flex justify-between"><span class="opacity-70">液態玻璃透光強度</span><span id="th-glass-val" class="num">44%</span></div>
+          <input id="th-glass" type="range" min="15" max="75" oninput="updateGlassAlpha()" class="w-full accent-sky-400" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TRIP EDITOR SHEET ==================== -->
+  <div id="trip-sheet" class="sheet-backdrop" onclick="if(event.target===this) closeSheet('trip-sheet')">
+    <div class="sheet-panel">
+      <div class="sheet-grabber pt-3 pb-2 px-5 shrink-0">
+        <div class="w-10 h-1.5 rounded-full bg-white/30 mx-auto mb-3 cursor-grab"></div>
+        <div class="flex items-center justify-between">
+          <h3 id="trip-ed-title" class="text-base font-bold">新增旅程</h3>
+          <button onclick="closeSheet('trip-sheet')" class="text-xs opacity-70 px-2 py-1">關閉</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 pb-5 space-y-3">
+        <div>
+          <label class="text-[11px] opacity-70 block mb-1">旅程名稱</label>
+          <input id="tr-name" type="text" placeholder="例：東京冬季戰利品之旅" class="w-full px-3 py-2.5 rounded-xl glass-input text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] opacity-70 block mb-1">目的地國家</label>
+            <select id="tr-country" class="w-full px-3 py-2 rounded-xl glass-input text-xs"></select>
+          </div>
+          <div>
+            <label class="text-[11px] opacity-70 block mb-1">預算（當地原幣）</label>
+            <input id="tr-budget" type="number" placeholder="例：180000" class="w-full px-3 py-2 rounded-xl glass-input text-xs num" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] opacity-70 block mb-1">開始日期</label>
+            <input id="tr-start" type="date" class="w-full px-3 py-2 rounded-xl glass-input text-xs num" />
+          </div>
+          <div>
+            <label class="text-[11px] opacity-70 block mb-1">結束日期</label>
+            <input id="tr-end" type="date" class="w-full px-3 py-2 rounded-xl glass-input text-xs num" />
+          </div>
+        </div>
+        <div>
+          <label class="text-[11px] opacity-70 block mb-1.5">旅程卡片專屬配色</label>
+          <div id="tr-color-picker" class="grid grid-cols-6 gap-2"></div>
+        </div>
+        <div class="pt-2 space-y-2">
+          <button onclick="saveTrip()" class="tactile w-full py-3 rounded-2xl bg-sky-500 text-white text-sm font-bold">儲存旅程</button>
+          <button id="tr-del-btn" onclick="deleteTrip()" class="hidden tactile w-full py-2.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold">刪除旅程（收據將轉為未歸類）</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CREDIT CARD EDITOR SHEET ==================== -->
+  <div id="card-sheet" class="sheet-backdrop" onclick="if(event.target===this) closeSheet('card-sheet')">
+    <div class="sheet-panel">
+      <div class="sheet-grabber pt-3 pb-2 px-5 shrink-0">
+        <div class="w-10 h-1.5 rounded-full bg-white/30 mx-auto mb-3 cursor-grab"></div>
+        <div class="flex items-center justify-between">
+          <h3 id="card-ed-title" class="text-base font-bold">編輯信用卡</h3>
+          <button onclick="closeSheet('card-sheet')" class="text-xs opacity-70 px-2 py-1">關閉</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 pb-5 space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] opacity-70 block mb-1">銀行名稱</label>
+            <input id="cd-bank" type="text" placeholder="例：台北富邦" class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
+          </div>
+          <div>
+            <label class="text-[11px] opacity-70 block mb-1">卡片名稱</label>
+            <input id="cd-name" type="text" placeholder="例：J 卡" class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="text-[10px] opacity-70 block mb-1">海外手續費 %</label>
+            <input id="cd-fee" type="number" step="0.1" class="w-full px-2.5 py-2 rounded-xl glass-input text-xs num" />
+          </div>
+          <div>
+            <label class="text-[10px] opacity-70 block mb-1">海外回饋 %</label>
+            <input id="cd-cb" type="number" step="0.1" class="w-full px-2.5 py-2 rounded-xl glass-input text-xs num" />
+          </div>
+          <div>
+            <label class="text-[10px] opacity-70 block mb-1">月上限(NT$)</label>
+            <input id="cd-cap" type="number" placeholder="0=無上限" class="w-full px-2.5 py-2 rounded-xl glass-input text-xs num" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs pt-1 cursor-pointer">
+          <input id="cd-default" type="checkbox" class="rounded accent-sky-400" />
+          <span>設為預設海外刷卡信用卡</span>
+        </label>
+        <div class="pt-2 space-y-2">
+          <button onclick="saveCard()" class="tactile w-full py-3 rounded-2xl bg-sky-500 text-white text-sm font-bold">儲存卡片</button>
+          <button id="cd-del-btn" onclick="deleteCard()" class="hidden tactile w-full py-2.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold">刪除此卡片</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN IOS PHOTO LIGHTBOX ==================== -->
+  <div id="lightbox" class="fixed inset-0 z-[90] bg-black/95 hidden flex-col">
+    <div class="flex items-center justify-between px-4 py-3 text-white" style="padding-top: calc(12px + env(safe-area-inset-top, 0px));">
+      <span id="lb-counter" class="text-xs font-bold num">1 / 1</span>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleLightboxZoom()" id="lb-zoom-btn" class="px-3 py-1.5 rounded-full bg-white/15 text-xs font-bold">1x</button>
+        <button onclick="downloadLightboxImg()" class="px-3 py-1.5 rounded-full bg-white/15 text-xs font-bold">⬇ 下載</button>
+        <button onclick="closeLightbox()" class="px-3 py-1.5 rounded-full bg-white/15 text-xs font-bold">✕</button>
+      </div>
+    </div>
+    <div id="lb-stage" class="flex-1 flex items-center justify-center overflow-auto p-4 relative">
+      <button onclick="navLightbox(-1)" class="absolute left-3 z-10 w-10 h-10 rounded-full bg-white/15 text-white text-lg flex items-center justify-center">‹</button>
+      <img id="lb-img" src="" alt="照片預覽" ondblclick="toggleLightboxZoom()" class="max-h-full max-w-full object-contain rounded-xl transition-transform duration-300" />
+      <button onclick="navLightbox(1)" class="absolute right-3 z-10 w-10 h-10 rounded-full bg-white/15 text-white text-lg flex items-center justify-center">›</button>
+    </div>
+    <div class="text-center pb-6 px-4 space-y-2">
+      <p id="lb-caption" class="text-xs text-white/80"></p>
+      <button id="lb-jump-btn" onclick="jumpFromLightbox()" class="hidden px-3.5 py-1.5 rounded-full bg-sky-500 text-white text-xs font-bold">前往此筆收據明細 →</button>
+    </div>
+  </div>
+
+  <!-- ==================== NON-INTRUSIVE 5-SEC UNDO TOAST ==================== -->
+  <div id="undo-toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[95] pointer-events-none opacity-0 transition-all duration-300" style="margin-top: env(safe-area-inset-top, 0px);">
+    <div class="glass-pill rounded-full px-4 py-2.5 flex items-center gap-3 text-xs font-semibold pointer-events-auto shadow-2xl">
+      <span id="toast-msg">已更新</span>
+      <button id="toast-undo-btn" onclick="executeUndo()" class="hidden text-sky-300 font-bold underline">復原</button>
+    </div>
+  </div>
+
+  <script>
+    // ==================== CONSTANTS & DEFAULTS ====================
+    const LS_KEYS = {
+      TRIPS: 'gt_trips_v6', RECEIPTS: 'gt_receipts_v6', CARDS: 'gt_cards_v6',
+      COUNTRIES: 'gt_countries_v6', THEME: 'gt_theme_v6', FX_CACHE: 'gt_fx_v6',
+      API_KEY: 'gt_apikey_v6', MODEL: 'gt_model_v6', ACC: 'gt_acc_v6', INIT: 'gt_init_v6'
+    };
+
+    const DEFAULT_COUNTRIES = [
+      { code: 'JP', name: '日本', currency: 'JPY', symbol: '¥', fallbackRate: 0.212 },
+      { code: 'KR', name: '韓國', currency: 'KRW', symbol: '₩', fallbackRate: 0.0235 },
+      { code: 'TH', name: '泰國', currency: 'THB', symbol: '฿', fallbackRate: 0.94 },
+      { code: 'US', name: '美國', currency: 'USD', symbol: '$', fallbackRate: 32.4 },
+      { code: 'EU', name: '歐盟', currency: 'EUR', symbol: '€', fallbackRate: 34.8 },
+      { code: 'GB', name: '英國', currency: 'GBP', symbol: '£', fallbackRate: 41.2 },
+      { code: 'HK', name: '香港', currency: 'HKD', symbol: 'HK$', fallbackRate: 4.16 },
+      { code: 'SG', name: '新加坡', currency: 'SGD', symbol: 'S$', fallbackRate: 24.1 },
+      { code: 'AU', name: '澳洲', currency: 'AUD', symbol: 'A$', fallbackRate: 21.2 },
+      { code: 'VN', name: '越南', currency: 'VND', symbol: '₫', fallbackRate: 0.00128 },
+      { code: 'CH', name: '瑞士', currency: 'CHF', symbol: 'CHF', fallbackRate: 36.6 },
+      { code: 'CA', name: '加拿大', currency: 'CAD', symbol: 'C$', fallbackRate: 23.1 },
+      { code: 'MY', name: '馬來西亞', currency: 'MYR', symbol: 'RM', fallbackRate: 7.3 },
+      { code: 'NZ', name: '紐西蘭', currency: 'NZD', symbol: 'NZ$', fallbackRate: 19.2 },
+      { code: 'TW', name: '台灣', currency: 'TWD', symbol: 'NT$', fallbackRate: 1 }
+    ];
+
+    const DEFAULT_CARDS = [
+      { id: 'c_fubon_j', bank: '台北富邦', name: 'J 卡', feeRate: 1.5, cashbackRate: 3.0, cashbackCap: 600, isDefault: true },
+      { id: 'c_ubot_jihe', bank: '聯邦銀行', name: '吉鶴卡', feeRate: 1.5, cashbackRate: 4.0, cashbackCap: 1000, isDefault: false },
+      { id: 'c_esun_kuma', bank: '玉山銀行', name: '熊本熊雙幣卡', feeRate: 0, cashbackRate: 2.0, cashbackCap: 0, isDefault: false },
+      { id: 'c_cathay_cube', bank: '國泰世華', name: 'CUBE 卡', feeRate: 1.5, cashbackRate: 3.0, cashbackCap: 0, isDefault: false },
+      { id: 'c_taishin_fly', bank: '台新銀行', name: '玫瑰 Giving / FlyGo', feeRate: 1.5, cashbackRate: 3.0, cashbackCap: 3000, isDefault: false },
+      { id: 'c_dbs_eco', bank: '星展銀行', name: 'eco 永續卡', feeRate: 1.5, cashbackRate: 5.0, cashbackCap: 800, isDefault: false },
+      { id: 'c_sinopac_dual', bank: '永豐銀行', name: '幣倍卡', feeRate: 1.5, cashbackRate: 3.0, cashbackCap: 1500, isDefault: false },
+      { id: 'c_ctbc_lp', bank: '中國信託', name: 'LINE Pay 卡', feeRate: 1.5, cashbackRate: 2.8, cashbackCap: 0, isDefault: false },
+      { id: 'c_hncb_sny', bank: '華南銀行', name: 'SnY 信用卡', feeRate: 1.5, cashbackRate: 3.5, cashbackCap: 500, isDefault: false }
+    ];
+
+    const GRADIENT_PRESETS = [
+      { name: '午夜極光', g1: '#0b1026', g2: '#1e2952', angle: 145 },
+      { name: '京都暮色', g1: '#1e1b4b', g2: '#4c1d95', angle: 135 },
+      { name: '北海道冰川', g1: '#0f172a', g2: '#155e75', angle: 160 },
+      { name: '沖繩珊瑚', g1: '#3b0764', g2: '#be185d', angle: 125 },
+      { name: '森林秘境', g1: '#052e16', g2: '#115e59', angle: 140 },
+      { name: '晨曦柔光', g1: '#e0f2fe', g2: '#fce7f3', angle: 135 }
+    ];
+
+    const SOLID_PRESETS = ['#0b1026', '#111827', '#18181b', '#1e1b4b', '#0f2922', '#2b1024', '#e2e8f0', '#f8fafc'];
+
+    const TRIP_COLORS = [
+      'linear-gradient(135deg,#0284c7,#4f46e5)',
+      'linear-gradient(135deg,#db2777,#9333ea)',
+      'linear-gradient(135deg,#059669,#0d9488)',
+      'linear-gradient(135deg,#ea580c,#e11d48)',
+      'linear-gradient(135deg,#475569,#1e293b)',
+      'linear-gradient(135deg,#d97706,#b45309)'
+    ];
+
+    const DEFAULT_ACC_STATE = {
+      'ov-cards': true, 'ov-cats': true, 'ov-countries': false,
+      'set-ai': false, 'set-cards': false, 'set-countries': false, 'set-export': false, 'set-pwa': false,
+      'past-trips': false, 'detail-filters': false, 'tf-calc': false
+    };
+
+    // ==================== STATE ====================
+    let trips = [];
+    let receipts = [];
+    let cards = [];
+    let countries = [];
+    let fxCache = {};
+    let customApiKey = '';
+    let aiModel = 'gemini-2.5-flash';
+    let theme = { mode: 'gradient', g1: '#0b1026', g2: '#1e2952', angle: 145, sBg: '#0b1026', sAcc: '#38bdf8', glassAlpha: 44 };
+    let accState = { ...DEFAULT_ACC_STATE };
+
+    let activeTab = 'overview';
+    let selectedTripId = 'all';
+    let detailMode = 'list';
+    let detailQuickFilter = 'all';
+    let detailCountryFilter = 'all';
+    let detailCatFilter = 'all';
+    let ovCardsExpanded = false;
+    let ovCatsExpanded = false;
+
+    let editingReceiptId = null;
+    let edReceiptImgData = null;
+    let edItemPhotos = [];
+    let edItems = [];
+    let edLowConf = [];
+    let editingTripId = null;
+    let selectedTripColor = TRIP_COLORS[0];
+    let editingCardId = null;
+
+    let offlineQueue = [];
+    let undoTimer = null;
+    let undoPayload = null;
+    let lbImages = [];
+    let lbIndex = 0;
+    let lbZoomed = false;
+
+    // ==================== INDEXEDDB ENGINE ====================
+    let dbPromise = null;
+    function getDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open('GlobalTravelTrackerDB', 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('images')) db.createObjectStore('images', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('queue')) db.createObjectStore('queue', { keyPath: 'id' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return dbPromise;
+    }
+
+    async function idbPut(store, obj) {
+      const db = await getDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).put(obj);
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+    }
+
+    async function idbGet(store, id) {
+      const db = await getDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readonly');
+        const r = tx.objectStore(store).get(id);
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+    }
+
+    async function idbDelete(store, id) {
+      const db = await getDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).delete(id);
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+    }
+
+    async function idbGetAll(store) {
+      const db = await getDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readonly');
+        const r = tx.objectStore(store).getAll();
+        r.onsuccess = () => res(r.result || []);
+        r.onerror = () => rej(r.error);
+      });
+    }
+
+    // ==================== HELPERS ====================
+    const uid = (p = 'id') => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const fmtNum = (n) => Math.round(Number(n) || 0).toLocaleString('zh-TW');
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+
+    function getCountry(code) {
+      return countries.find((c) => c.code === code) || countries[0] || DEFAULT_COUNTRIES[0];
+    }
+
+    function renderCountryBadge(code) {
+      const c = getCountry(code);
+      return `<span class="country-chip">${esc(c.code)}</span>`;
+    }
+
+    function getCategoryMeta(cat) {
+      const map = {
+        '藥妝購物': { icon: '💊', color: 'bg-pink-400' },
+        '美食餐飲': { icon: '🍜', color: 'bg-amber-400' },
+        '服飾精品': { icon: '🛍️', color: 'bg-purple-400' },
+        '交通移動': { icon: '🚅', color: 'bg-sky-400' },
+        '住宿飯店': { icon: '🏨', color: 'bg-indigo-400' },
+        '景點門票': { icon: '🎡', color: 'bg-emerald-400' },
+        '超商雜貨': { icon: '🏪', color: 'bg-teal-400' },
+        '其他消費': { icon: '📦', color: 'bg-slate-400' }
+      };
+      return map[cat] || { icon: '🧾', color: 'bg-sky-400' };
+    }
+
+    function findTripByDate(dateStr) {
+      if (!dateStr) return null;
+      const matches = trips.filter((t) => dateStr >= t.startDate && dateStr <= t.endDate);
+      if (!matches.length) return null;
+      matches.sort((a, b) => (new Date(a.endDate) - new Date(a.startDate)) - (new Date(b.endDate) - new Date(b.startDate)));
+      return matches[0];
+    }
+
+    function calcReceiptFinancials(r) {
+      const amt = Number(r.totalAmount) || 0;
+      const rate = Number(r.exchangeRate) || getCountry(r.countryCode).fallbackRate;
+      const baseTwd = amt * rate;
+      const isCard = r.paymentMethod === '信用卡';
+      const feeRate = isCard ? (Number(r.feeRate) || 0) : 0;
+      const cbRate = isCard ? (Number(r.cashbackRate) || 0) : 0;
+      const feeTwd = baseTwd * (feeRate / 100);
+      const billTwd = baseTwd + feeTwd;
+      const cashbackTwd = baseTwd * (cbRate / 100);
+      let taxRefundOrig = 0;
+      if (r.taxMode === 'new_refund') {
+        const tRate = Number(r.taxRate) || 10;
+        taxRefundOrig = amt - (amt / (1 + tRate / 100));
+      }
+      const taxRefundTwd = taxRefundOrig * rate;
+      const netTwd = Math.max(0, billTwd - cashbackTwd);
+      return { baseTwd, feeTwd, billTwd, cashbackTwd, taxRefundOrig, taxRefundTwd, netTwd };
+    }
+
+    function compressImageFile(file, maxSide = 1280, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSide || height > maxSide) {
+              if (width > height) { height = Math.round((height * maxSide) / width); width = maxSide; }
+              else { width = Math.round((width * maxSide) / height); height = maxSide; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width; canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ==================== HISTORICAL EXCHANGE RATE ====================
+    async function fetchHistoricalRate(currency, dateStr) {
+      if (!currency || currency === 'TWD') return 1;
+      const key = `${currency}_${dateStr}`;
+      if (fxCache[key]) return fxCache[key];
+
+      const curLower = currency.toLowerCase();
+      const d = dateStr || todayStr();
+      const urls = [
+        { url: `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${d}/v1/currencies/${curLower}.json`, path: (j) => j?.[curLower]?.twd },
+        { url: `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${curLower}.json`, path: (j) => j?.[curLower]?.twd },
+        { url: `https://open.er-api.com/v6/latest/${currency.toUpperCase()}`, path: (j) => j?.rates?.TWD }
+      ];
+
+      for (const item of urls) {
+        try {
+          const res = await fetch(item.url);
+          if (!res.ok) continue;
+          const json = await res.json();
+          const val = item.path(json);
+          if (val && Number.isFinite(val)) {
+            fxCache[key] = Number(val.toFixed(4));
+            localStorage.setItem(LS_KEYS.FX_CACHE, JSON.stringify(fxCache));
+            return fxCache[key];
+          }
+        } catch (e) {}
+      }
+      const c = countries.find((x) => x.currency === currency);
+      return c ? c.fallbackRate : 1;
+    }
+
+    // ==================== INITIALIZATION & DEMO DATA ====================
+    function seedDemoData() {
+      trips = [
+        { id: 't_tokyo_2026', name: '東京冬季戰利品之旅', countryCode: 'JP', startDate: '2026-12-05', endDate: '2026-12-10', budgetOrig: 180000, colorBg: TRIP_COLORS[0] },
+        { id: 't_seoul_2026', name: '首爾快閃美食行', countryCode: 'KR', startDate: '2026-11-12', endDate: '2026-11-15', budgetOrig: 800000, colorBg: TRIP_COLORS[1] }
+      ];
+
+      receipts = [
+        {
+          id: 'r_demo_1', tripId: 't_tokyo_2026', countryCode: 'JP', currency: 'JPY',
+          storeNameZh: '松本清 新宿東口店', storeNameOrig: 'マツモトキヨシ 新宿東口店',
+          date: '2026-12-07', category: '藥妝購物', totalAmount: 16500, exchangeRate: 0.212,
+          paymentMethod: '信用卡', cardId: 'c_fubon_j', feeRate: 1.5, cashbackRate: 3.0,
+          taxMode: 'new_refund', taxRate: 10, taxStage: 2, luggageType: '託運行李',
+          receiptImgId: null, itemImgIds: [], lowConf: [],
+          items: [
+            { nameZh: '合利他命 EX Plus 270錠', nameOrig: 'アリナミンEXプラス', qty: 1, price: 6280, owner: '自己' },
+            { nameZh: 'EVE A 止痛藥 60錠', nameOrig: 'イブA錠', qty: 2, price: 1580, owner: '自己' },
+            { nameZh: 'DHC 純欖護唇膏', nameOrig: 'DHC薬用リップ', qty: 4, price: 2400, owner: '小美' },
+            { nameZh: '合利他命 EX Plus 270錠', nameOrig: 'アリナミンEXプラス', qty: 1, price: 6240, owner: '小美' }
+          ]
+        },
+        {
+          id: 'r_demo_2', tripId: 't_tokyo_2026', countryCode: 'JP', currency: 'JPY',
+          storeNameZh: '大國藥妝 澀谷店', storeNameOrig: 'ダイコクドラッグ 渋谷店',
+          date: '2026-12-08', category: '藥妝購物', totalAmount: 7220, exchangeRate: 0.213,
+          paymentMethod: '信用卡', cardId: 'c_ubot_jihe', feeRate: 1.5, cashbackRate: 4.0,
+          taxMode: 'new_refund', taxRate: 10, taxStage: 1, luggageType: '隨身手提',
+          receiptImgId: null, itemImgIds: [], lowConf: [],
+          items: [
+            { nameZh: '合利他命 EX Plus 270錠', nameOrig: 'アリナミンEXプラス', qty: 1, price: 5880, owner: '自己' },
+            { nameZh: 'EVE A 止痛藥 60錠', nameOrig: 'イブA錠', qty: 2, price: 1340, owner: '自己' }
+          ]
+        },
+        {
+          id: 'r_demo_3', tripId: 't_tokyo_2026', countryCode: 'JP', currency: 'JPY',
+          storeNameZh: '敘敘苑 晴空塔店', storeNameOrig: '叙々苑 東京スカイツリー',
+          date: '2026-12-06', category: '美食餐飲', totalAmount: 12800, exchangeRate: 0.212,
+          paymentMethod: '信用卡', cardId: 'c_dbs_eco', feeRate: 1.5, cashbackRate: 5.0,
+          taxMode: 'none', taxRate: 10, taxStage: 1, luggageType: '隨身手提',
+          receiptImgId: null, itemImgIds: [], lowConf: [],
+          items: [
+            { nameZh: '午間特選燒肉套餐', nameOrig: '焼肉ランチ', qty: 2, price: 11600, owner: '自己' },
+            { nameZh: '生啤酒', nameOrig: '生ビール', qty: 1, price: 1200, owner: '自己' }
+          ]
+        },
+        {
+          id: 'r_demo_4', tripId: 't_tokyo_2026', countryCode: 'JP', currency: 'JPY',
+          storeNameZh: '7-Eleven 淺草雷門店', storeNameOrig: 'セブン-イレブン',
+          date: '2026-12-09', category: '超商雜貨', totalAmount: 1450, exchangeRate: 0.211,
+          paymentMethod: '電子支付', cardId: '', feeRate: 0, cashbackRate: 0,
+          taxMode: 'none', taxRate: 8, taxStage: 1, luggageType: '隨身手提',
+          receiptImgId: null, itemImgIds: [], lowConf: [],
+          items: [
+            { nameZh: '明治鮮奶', nameOrig: '明治おいしい牛乳', qty: 1, price: 280, owner: '自己' },
+            { nameZh: '炸雞君與飯糰', nameOrig: 'おにぎり・唐揚げ', qty: 1, price: 1170, owner: '自己' }
+          ]
+        },
+        {
+          id: 'r_demo_5', tripId: 't_seoul_2026', countryCode: 'KR', currency: 'KRW',
+          storeNameZh: 'Olive Young 明洞旗艦店', storeNameOrig: '올리브영 명동타운',
+          date: '2026-11-13', category: '藥妝購物', totalAmount: 84000, exchangeRate: 0.0235,
+          paymentMethod: '信用卡', cardId: 'c_fubon_j', feeRate: 1.5, cashbackRate: 3.0,
+          taxMode: 'none', taxRate: 10, taxStage: 1, luggageType: '託運行李',
+          receiptImgId: null, itemImgIds: [], lowConf: [],
+          items: [
+            { nameZh: 'Torriden 玻尿酸面膜', nameOrig: '토리든 마스크팩', qty: 2, price: 42000, owner: '自己' },
+            { nameZh: '貝果餅乾組合', nameOrig: '베이글칩', qty: 3, price: 42000, owner: '阿傑' }
+          ]
+        }
+      ];
+      saveAllData();
+    }
+
+    function saveAllData() {
+      localStorage.setItem(LS_KEYS.TRIPS, JSON.stringify(trips));
+      localStorage.setItem(LS_KEYS.RECEIPTS, JSON.stringify(receipts));
+      localStorage.setItem(LS_KEYS.CARDS, JSON.stringify(cards));
+      localStorage.setItem(LS_KEYS.COUNTRIES, JSON.stringify(countries));
+    }
+
+    async function initApp() {
+      try { countries = JSON.parse(localStorage.getItem(LS_KEYS.COUNTRIES)) || [...DEFAULT_COUNTRIES]; } catch { countries = [...DEFAULT_COUNTRIES]; }
+      try { cards = JSON.parse(localStorage.getItem(LS_KEYS.CARDS)) || [...DEFAULT_CARDS]; } catch { cards = [...DEFAULT_CARDS]; }
+      try { fxCache = JSON.parse(localStorage.getItem(LS_KEYS.FX_CACHE)) || {}; } catch { fxCache = {}; }
+      try { const th = JSON.parse(localStorage.getItem(LS_KEYS.THEME)); if (th) theme = { ...theme, ...th }; } catch {}
+      try { const ac = JSON.parse(localStorage.getItem(LS_KEYS.ACC)); if (ac) accState = { ...DEFAULT_ACC_STATE, ...ac }; } catch {}
+
+      customApiKey = localStorage.getItem(LS_KEYS.API_KEY) || '';
+      aiModel = localStorage.getItem(LS_KEYS.MODEL) || 'gemini-2.5-flash';
+      document.getElementById('setting-apikey').value = customApiKey;
+      document.getElementById('setting-model').value = aiModel;
+      updateAiStatusPill();
+
+      if (!localStorage.getItem(LS_KEYS.INIT)) {
+        seedDemoData();
+        localStorage.setItem(LS_KEYS.INIT, '1');
+      } else {
+        try { trips = JSON.parse(localStorage.getItem(LS_KEYS.TRIPS)) || []; } catch { trips = []; }
+        try { receipts = JSON.parse(localStorage.getItem(LS_KEYS.RECEIPTS)) || []; } catch { receipts = []; }
+      }
+
+      try { offlineQueue = await idbGetAll('queue'); } catch { offlineQueue = []; }
+
+      applyTheme();
+      initThemeSheetUI();
+      initSwipeToDismiss();
+      initScrollCollapse();
+      applyAllAccStates();
+      renderAll();
+      updateIDBStats();
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(LS_KEYS.INIT);
+      countries = [...DEFAULT_COUNTRIES];
+      cards = [...DEFAULT_CARDS];
+      seedDemoData();
+      localStorage.setItem(LS_KEYS.INIT, '1');
+      selectedTripId = 'all';
+      renderAll();
+      showToast('已重置為預設示範資料');
+    }
+
+    // ==================== ACCORDION ENGINE ====================
+    function setAccOpen(key, isOpen, persist = true) {
+      accState[key] = isOpen;
+      const body = document.getElementById(`acc-${key}`);
+      const chev = document.getElementById(`chev-${key}`);
+      if (body) body.classList.toggle('acc-open', isOpen);
+      if (chev) chev.classList.toggle('rotated', isOpen);
+      if (persist) localStorage.setItem(LS_KEYS.ACC, JSON.stringify(accState));
+    }
+
+    function toggleAcc(key, persist = true) {
+      setAccOpen(key, !accState[key], persist);
+    }
+
+    function applyAllAccStates() {
+      Object.entries(accState).forEach(([k, v]) => setAccOpen(k, Boolean(v), false));
+    }
+
+    // ==================== THEME & LUMINANCE CONTRAST GUARD ====================
+    function hexToRgb(hex) {
+      const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || '#0b1026');
+      return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [11, 16, 38];
+    }
+
+    function calcLuminance(hex) {
+      const [r, g, b] = hexToRgb(hex).map((v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    function applyTheme() {
+      const bg = document.getElementById('bg-layer');
+      const veil = document.getElementById('bg-contrast-veil');
+      let avgLum = 0.05;
+
+      if (theme.mode === 'gradient') {
+        bg.style.background = `linear-gradient(${theme.angle}deg, ${theme.g1}, ${theme.g2})`;
+        avgLum = (calcLuminance(theme.g1) + calcLuminance(theme.g2)) / 2;
+      } else {
+        bg.style.background = theme.sBg;
+        avgLum = calcLuminance(theme.sBg);
+      }
+
+      const isLight = avgLum > 0.42;
+      document.documentElement.classList.toggle('light-contrast', isLight);
+      const alpha = (Number(theme.glassAlpha) || 44) / 100;
+      document.documentElement.style.setProperty('--surface-tint', isLight ? `rgba(255, 255, 255, ${Math.min(0.86, alpha + 0.24)})` : `rgba(15, 23, 42, ${alpha})`);
+      document.documentElement.style.setProperty('--accent-color', theme.sAcc || '#38bdf8');
+      veil.style.background = isLight ? 'rgba(255,255,255,0.08)' : 'radial-gradient(circle at top right, rgba(56,189,248,0.09), transparent 55%)';
+
+      localStorage.setItem(LS_KEYS.THEME, JSON.stringify(theme));
+    }
+
+    function initThemeSheetUI() {
+      document.getElementById('th-grad-presets').innerHTML = GRADIENT_PRESETS.map((p, i) => `
+        <button onclick="applyGradPreset(${i})" class="tactile h-12 rounded-2xl border border-white/20 text-[10px] font-bold text-white shadow-md flex items-end p-1.5" style="background:linear-gradient(${p.angle}deg,${p.g1},${p.g2})">
+          <span class="drop-shadow">${p.name}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('th-solid-presets').innerHTML = SOLID_PRESETS.map((c) => `
+        <button onclick="applySolidPreset('${c}')" class="tactile h-10 rounded-xl border border-white/25 shadow-sm" style="background:${c}"></button>
+      `).join('');
+
+      syncThemeInputs();
+    }
+
+    function syncThemeInputs() {
+      document.getElementById('th-g1').value = theme.g1;
+      document.getElementById('th-g2').value = theme.g2;
+      document.getElementById('th-angle').value = theme.angle;
+      document.getElementById('th-angle-val').textContent = `${theme.angle}°`;
+      document.getElementById('th-sbg').value = theme.sBg;
+      document.getElementById('th-sacc').value = theme.sAcc;
+      document.getElementById('th-glass').value = theme.glassAlpha;
+      document.getElementById('th-glass-val').textContent = `${theme.glassAlpha}%`;
+
+      const isG = theme.mode === 'gradient';
+      document.getElementById('th-grad-panel').classList.toggle('hidden', !isG);
+      document.getElementById('th-solid-panel').classList.toggle('hidden', isG);
+      document.getElementById('th-mode-grad').className = `tactile py-2 rounded-xl text-xs font-bold ${isG ? 'bg-white/20' : 'opacity-65'}`;
+      document.getElementById('th-mode-solid').className = `tactile py-2 rounded-xl text-xs font-bold ${!isG ? 'bg-white/20' : 'opacity-65'}`;
+    }
+
+    function setThemeMode(m) { theme.mode = m; syncThemeInputs(); applyTheme(); }
+    function applyGradPreset(i) { const p = GRADIENT_PRESETS[i]; theme.mode = 'gradient'; theme.g1 = p.g1; theme.g2 = p.g2; theme.angle = p.angle; syncThemeInputs(); applyTheme(); }
+    function applySolidPreset(c) { theme.mode = 'solid'; theme.sBg = c; syncThemeInputs(); applyTheme(); }
+    function updateCustomGradient() { theme.g1 = document.getElementById('th-g1').value; theme.g2 = document.getElementById('th-g2').value; theme.angle = Number(document.getElementById('th-angle').value); syncThemeInputs(); applyTheme(); }
+    function updateCustomSolid() { theme.sBg = document.getElementById('th-sbg').value; theme.sAcc = document.getElementById('th-sacc').value; applyTheme(); }
+    function updateGlassAlpha() { theme.glassAlpha = Number(document.getElementById('th-glass').value); document.getElementById('th-glass-val').textContent = `${theme.glassAlpha}%`; applyTheme(); }
+    function randHex() { return '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0'); }
+    function randomizeGradient() { theme.mode = 'gradient'; theme.g1 = randHex(); theme.g2 = randHex(); theme.angle = Math.floor(Math.random() * 360); syncThemeInputs(); applyTheme(); }
+    function randomizeSolid() { theme.mode = 'solid'; theme.sBg = randHex(); syncThemeInputs(); applyTheme(); }
+
+    // ==================== NAVIGATION, SHEETS & GESTURES ====================
+    function switchTab(tab) {
+      activeTab = tab;
+      const order = ['overview', 'trips', 'details', 'settings'];
+      const titles = { overview: '旅遊總覽', trips: '旅程管理', details: '消費明細', settings: '系統設定' };
+      order.forEach((t) => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
+      document.getElementById('compact-title').textContent = titles[tab] || '旅遊總覽';
+      document.getElementById('tab-indicator').style.transform = `translateX(${order.indexOf(tab) * 100}%)`;
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.classList.toggle('opacity-65', btn.dataset.tab !== tab);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (tab === 'details') renderDetails();
+      if (tab === 'settings') updateIDBStats();
+    }
+
+    function openSheet(id) {
+      document.getElementById(id).classList.add('open');
+      document.getElementById('app-shell').classList.add('sheet-open');
+    }
+
+    function closeSheet(id) {
+      document.getElementById(id).classList.remove('open');
+      const anyOpen = Array.from(document.querySelectorAll('.sheet-backdrop')).some((el) => el.classList.contains('open'));
+      if (!anyOpen) document.getElementById('app-shell').classList.remove('sheet-open');
+    }
+
+    function initSwipeToDismiss() {
+      document.querySelectorAll('.sheet-backdrop').forEach((backdrop) => {
+        const panel = backdrop.querySelector('.sheet-panel');
+        const grabber = backdrop.querySelector('.sheet-grabber');
+        if (!panel || !grabber) return;
+        let startY = 0, dy = 0;
+        grabber.addEventListener('touchstart', (e) => { startY = e.touches[0].clientY; dy = 0; panel.style.transition = 'none'; }, { passive: true });
+        grabber.addEventListener('touchmove', (e) => {
+          dy = Math.max(0, e.touches[0].clientY - startY);
+          panel.style.transform = `translateY(${dy}px)`;
+        }, { passive: true });
+        grabber.addEventListener('touchend', () => {
+          panel.style.transition = '';
+          panel.style.transform = '';
+          if (dy > 85) closeSheet(backdrop.id);
+        });
+      });
+    }
+
+    function initScrollCollapse() {
+      const nav = document.getElementById('top-nav');
+      window.addEventListener('scroll', () => {
+        nav.classList.toggle('scrolled', window.scrollY > 24);
+      }, { passive: true });
+    }
+
+    // ==================== UNDO TOAST ====================
+    function showToast(msg, undoFn = null) {
+      clearTimeout(undoTimer);
+      undoPayload = undoFn;
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-undo-btn').classList.toggle('hidden', !undoFn);
+      const bar = document.getElementById('undo-toast');
+      bar.style.opacity = '1';
+      bar.style.transform = 'translate(-50%, 6px)';
+      undoTimer = setTimeout(() => {
+        bar.style.opacity = '0';
+        bar.style.transform = 'translate(-50%, -10px)';
+        undoPayload = null;
+      }, undoFn ? 5000 : 2600);
+    }
+
+    function executeUndo() {
+      if (typeof undoPayload === 'function') {
+        undoPayload();
+        undoPayload = null;
+        showToast('已復原');
+      }
+    }
+
+    // ==================== RENDER ALL ====================
+    function getScopedReceipts() {
+      if (selectedTripId === 'all') return receipts;
+      if (selectedTripId === 'uncat') return receipts.filter((r) => !r.tripId);
+      return receipts.filter((r) => r.tripId === selectedTripId);
+    }
+
+    function renderAll() {
+      renderQueueBanner();
+      renderTripSwitcher();
+      renderOverview();
+      renderTrips();
+      renderDetails();
+      renderSettingsCards();
+    }
+
+    function renderQueueBanner() {
+      const b = document.getElementById('offline-queue-banner');
+      document.getElementById('queue-count').textContent = offlineQueue.length;
+      document.getElementById('ov-queue-pill-cnt').textContent = offlineQueue.length;
+      b.classList.toggle('hidden', offlineQueue.length === 0);
+    }
+
+    function openQueueOrCapture() {
+      if (offlineQueue.length > 0) processOfflineQueue();
+      else document.getElementById('scan-queue-input').click();
+    }
+
+    function renderTripSwitcher() {
+      const bar = document.getElementById('trip-switcher-bar');
+      const uncatCount = receipts.filter((r) => !r.tripId).length;
+      const globeSvg = `<svg width="13" height="13" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 000 18M12 3a14.5 14.5 0 010 18"/></svg>`;
+      const pills = [
+        { id: 'all', html: `${globeSvg}<span>全部旅程</span>` },
+        ...trips.map((t) => ({ id: t.id, html: `${renderCountryBadge(t.countryCode)}<span>${esc(t.name)}</span>` })),
+        ...(uncatCount ? [{ id: 'uncat', html: `<span>未歸類 (${uncatCount})</span>` }] : [])
+      ];
+      bar.innerHTML = pills.map((p) => `
+        <button onclick="selectedTripId='${p.id}'; renderAll()" class="tactile shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 ${selectedTripId === p.id ? 'bg-sky-500 text-white border-sky-400' : 'glass-card opacity-85'}">${p.html}</button>
+      `).join('');
+
+      const activeT = trips.find((t) => t.id === selectedTripId);
+      document.getElementById('header-trip-sub').textContent = activeT ? activeT.name : (selectedTripId === 'uncat' ? '未歸類收據' : '全部旅程');
+      document.getElementById('ov-eyebrow').textContent = activeT ? `${activeT.startDate} — ${activeT.endDate}` : 'GLOBAL TRAVEL LEDGER';
+    }
+
+    // ==================== RENDER OVERVIEW ====================
+    function renderOverview() {
+      const list = getScopedReceipts();
+      let sumBase = 0, sumBill = 0, sumFee = 0, sumCb = 0, sumTax = 0, sumNet = 0;
+      const byCur = {}, byCat = {}, byCard = {}, byCountry = {};
+
+      list.forEach((r) => {
+        const f = calcReceiptFinancials(r);
+        sumBase += f.baseTwd; sumBill += f.billTwd; sumFee += f.feeTwd; sumCb += f.cashbackTwd; sumTax += f.taxRefundTwd; sumNet += f.netTwd;
+        byCur[r.currency] = (byCur[r.currency] || 0) + (Number(r.totalAmount) || 0);
+        byCat[r.category] = (byCat[r.category] || 0) + f.billTwd;
+        if (!byCountry[r.countryCode]) byCountry[r.countryCode] = { twd: 0, orig: 0, cur: r.currency };
+        byCountry[r.countryCode].twd += f.billTwd;
+        byCountry[r.countryCode].orig += Number(r.totalAmount) || 0;
+        if (r.paymentMethod === '信用卡' && r.cardId) {
+          if (!byCard[r.cardId]) byCard[r.cardId] = { spendTwd: 0, feeTwd: 0, cbTwd: 0 };
+          byCard[r.cardId].spendTwd += f.baseTwd;
+          byCard[r.cardId].feeTwd += f.feeTwd;
+          byCard[r.cardId].cbTwd += f.cashbackTwd;
+        }
+      });
+
+      document.getElementById('ov-bill-twd').textContent = `NT$${fmtNum(sumBill)}`;
+      document.getElementById('ov-net-twd').textContent = `NT$${fmtNum(sumNet)}`;
+      document.getElementById('ov-base-twd').textContent = `NT$${fmtNum(sumBase)}`;
+      document.getElementById('ov-fee-twd').textContent = `+NT$${fmtNum(sumFee)}`;
+      document.getElementById('ov-cb-twd').textContent = `-NT$${fmtNum(sumCb)}`;
+      document.getElementById('ov-tax-twd').textContent = `-NT$${fmtNum(sumTax)}`;
+      document.getElementById('ov-receipt-count').textContent = `${list.length} 筆`;
+
+      document.getElementById('ov-currency-pills').innerHTML = Object.entries(byCur).map(([cur, amt]) => `
+        <span class="text-[11px] px-2.5 py-1 rounded-full bg-white/10 font-semibold num">${cur} ${fmtNum(amt)}</span>
+      `).join('');
+
+      // Daily Remaining Budget Suggestion
+      const activeTrip = trips.find((t) => t.id === selectedTripId);
+      const bBox = document.getElementById('ov-daily-budget-box');
+      if (activeTrip && activeTrip.budgetOrig > 0) {
+        bBox.classList.remove('hidden');
+        const c = getCountry(activeTrip.countryCode);
+        const spentOrig = list.filter((r) => r.currency === c.currency).reduce((s, r) => s + (Number(r.totalAmount) || 0), 0);
+        const remainOrig = activeTrip.budgetOrig - spentOrig;
+        const pct = Math.min(100, Math.round((spentOrig / activeTrip.budgetOrig) * 100));
+        const daysLeft = Math.max(1, Math.ceil((new Date(activeTrip.endDate) - new Date(todayStr())) / 86400000) + 1);
+        document.getElementById('ov-budget-pct').textContent = `${pct}%`;
+        document.getElementById('ov-budget-bar').style.width = `${pct}%`;
+        document.getElementById('ov-daily-budget-text').textContent = remainOrig >= 0
+          ? `接下來平均每天可花 ${c.symbol}${fmtNum(remainOrig / daysLeft)}（約 NT$${fmtNum((remainOrig / daysLeft) * c.fallbackRate)} · 剩 ${daysLeft} 天）`
+          : `⚠️ 已超出預算 ${c.symbol}${fmtNum(Math.abs(remainOrig))}`;
+      } else {
+        bBox.classList.add('hidden');
+      }
+
+      // Collapsible 1: Credit Cards
+      const cardEntries = Object.entries(byCard);
+      const anyCardWarn = cardEntries.some(([cid, st]) => {
+        const card = cards.find((x) => x.id === cid);
+        return card && card.cashbackCap > 0 && (st.cbTwd / card.cashbackCap) >= 0.8;
+      });
+      document.getElementById('ov-cards-warn-badge').classList.toggle('hidden', !anyCardWarn);
+      document.getElementById('ov-cards-summary').textContent = cardEntries.length
+        ? `${cardEntries.length} 張使用中・累計回饋 NT$${fmtNum(sumCb)}`
+        : '尚無信用卡消費紀錄';
+
+      const visibleCards = ovCardsExpanded ? cardEntries : cardEntries.slice(0, 2);
+      const cardHtml = visibleCards.map(([cid, st]) => {
+        const card = cards.find((x) => x.id === cid) || { bank: '信用卡', name: '', cashbackCap: 0 };
+        const cap = Number(card.cashbackCap) || 0;
+        const capPct = cap > 0 ? Math.min(100, Math.round((st.cbTwd / cap) * 100)) : 0;
+        const warn = cap > 0 && st.cbTwd >= cap ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500 text-white font-bold">🛑 已達上限</span>'
+          : cap > 0 && capPct >= 80 ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 font-bold">⚠️ 接近上限</span>' : '';
+        return `
+          <div class="rounded-2xl bg-white/[0.06] p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold truncate">${esc(card.bank)} ${esc(card.name)}</span>
+              ${warn}
+            </div>
+            <div class="flex justify-between text-[11px] opacity-80 num">
+              <span>刷卡 NT$${fmtNum(st.spendTwd)} (費 +${fmtNum(st.feeTwd)})</span>
+              <span class="text-emerald-300 font-bold">回饋 NT$${fmtNum(st.cbTwd)}${cap > 0 ? ` / ${fmtNum(cap)}` : ' (無上限)'}</span>
+            </div>
+            ${cap > 0 ? `<div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full ${capPct>=100?'bg-rose-500':capPct>=80?'bg-amber-400':'bg-emerald-400'}" style="width:${capPct}%"></div></div>` : ''}
+          </div>
+        `;
+      }).join('');
+      const cardToggleBtn = cardEntries.length > 2
+        ? `<button onclick="ovCardsExpanded=!ovCardsExpanded; renderOverview()" class="tactile w-full py-2 rounded-xl bg-white/[0.06] text-[11px] font-semibold text-sky-300">${ovCardsExpanded ? '收起卡片 ⌃' : `顯示全部 ${cardEntries.length} 張卡片 ⌄`}</button>` : '';
+      document.getElementById('ov-card-dashboard').innerHTML = cardEntries.length ? cardHtml + cardToggleBtn : '<p class="text-xs opacity-60 text-center py-2">尚無信用卡消費紀錄</p>';
+
+      // Collapsible 2: Categories
+      const catEntries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+      if (catEntries.length) {
+        const topPct = sumBill > 0 ? Math.round((catEntries[0][1] / sumBill) * 100) : 0;
+        document.getElementById('ov-cats-summary').textContent = `最高：${getCategoryMeta(catEntries[0][0]).icon} ${catEntries[0][0]} (${topPct}%)・共 ${catEntries.length} 類`;
+      } else {
+        document.getElementById('ov-cats-summary').textContent = '尚無消費紀錄';
+      }
+      const visibleCats = ovCatsExpanded ? catEntries : catEntries.slice(0, 3);
+      const catHtml = visibleCats.map(([cat, val]) => {
+        const pct = sumBill > 0 ? Math.round((val / sumBill) * 100) : 0;
+        const m = getCategoryMeta(cat);
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs"><span class="font-medium">${m.icon} ${cat} <span class="opacity-55 num">${pct}%</span></span><span class="font-bold num">NT$${fmtNum(val)}</span></div>
+            <div class="h-2 rounded-full bg-white/10 overflow-hidden"><div class="${m.color} h-full rounded-full" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join('');
+      const catToggleBtn = catEntries.length > 3
+        ? `<button onclick="ovCatsExpanded=!ovCatsExpanded; renderOverview()" class="tactile w-full py-2 rounded-xl bg-white/[0.06] text-[11px] font-semibold text-sky-300">${ovCatsExpanded ? '收起分類 ⌃' : `顯示全部 ${catEntries.length} 個分類 ⌄`}</button>` : '';
+      document.getElementById('ov-category-list').innerHTML = catEntries.length ? catHtml + catToggleBtn : '<p class="text-xs opacity-60 text-center py-2">尚無消費</p>';
+
+      // Collapsible 3: Countries
+      const cEntries = Object.entries(byCountry).sort((a, b) => b[1].twd - a[1].twd);
+      document.getElementById('ov-countries-summary').textContent = cEntries.length
+        ? `涵蓋 ${cEntries.length} 個國家（${cEntries.map(([code]) => code).join(' · ')}）`
+        : '尚無各國消費資料';
+      document.getElementById('ov-countries-list').innerHTML = cEntries.length ? cEntries.map(([code, info]) => {
+        const c = getCountry(code);
+        const pct = sumBill > 0 ? Math.round((info.twd / sumBill) * 100) : 0;
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold inline-flex items-center gap-1.5">${renderCountryBadge(code)}<span>${c.name}</span><span class="opacity-55 num">${pct}%</span></span>
+              <span class="font-bold num">NT$${fmtNum(info.twd)} <span class="text-[10px] font-normal opacity-65">(${info.cur} ${fmtNum(info.orig)})</span></span>
+            </div>
+            <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="bg-sky-400 h-full rounded-full" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join('') : '<p class="text-xs opacity-60 text-center py-2">尚無消費</p>';
+    }
+
+    // ==================== RENDER TRIPS ====================
+    function renderTrips() {
+      const uncatMatch = receipts.filter((r) => !r.tripId && findTripByDate(r.date));
+      const b = document.getElementById('auto-assign-banner');
+      if (uncatMatch.length) {
+        document.getElementById('auto-assign-desc').textContent = `有 ${uncatMatch.length} 筆未歸類收據符合現有旅程日期`;
+        b.classList.remove('hidden');
+      } else { b.classList.add('hidden'); }
+
+      const today = todayStr();
+      const activeTrips = trips.filter((t) => t.endDate >= today);
+      const pastTrips = trips.filter((t) => t.endDate < today);
+
+      const renderTripCard = (t) => {
+        const c = getCountry(t.countryCode);
+        const list = receipts.filter((r) => r.tripId === t.id);
+        const sumTwd = list.reduce((s, r) => s + calcReceiptFinancials(r).billTwd, 0);
+        return `
+          <div onclick="selectedTripId='${t.id}'; switchTab('overview'); renderAll()" class="tactile rounded-3xl p-4 relative overflow-hidden border border-white/20 shadow-xl cursor-pointer text-white" style="background:${t.colorBg || TRIP_COLORS[0]}">
+            <div class="flex items-start justify-between">
+              <div>
+                <p class="text-xs font-semibold text-white/85 inline-flex items-center gap-1.5">${renderCountryBadge(t.countryCode)}<span>${c.name} (${c.currency})</span></p>
+                <h3 class="text-lg font-extrabold mt-1">${esc(t.name)}</h3>
+                <p class="text-[11px] text-white/75 num mt-0.5">${t.startDate} ~ ${t.endDate}</p>
+              </div>
+              <button onclick="event.stopPropagation(); openTripEditor('${t.id}')" class="px-3 py-1 rounded-full bg-black/25 text-white text-xs font-bold backdrop-blur-md">編輯</button>
+            </div>
+            <div class="mt-4 pt-3 border-t border-white/20 flex items-end justify-between">
+              <div>
+                <p class="text-[10px] text-white/75">最終實付台幣</p>
+                <p class="text-xl font-extrabold num">NT$${fmtNum(sumTwd)}</p>
+              </div>
+              <span class="text-xs font-semibold text-white/85 num">${list.length} 筆收據</span>
+            </div>
+          </div>
+        `;
+      };
+
+      let html = activeTrips.map(renderTripCard).join('');
+      if (pastTrips.length) {
+        const isOpen = Boolean(accState['past-trips']);
+        html += `
+          <div class="glass-card rounded-3xl p-4">
+            <div onclick="toggleAcc('past-trips')" class="flex items-center justify-between cursor-pointer select-none">
+              <span class="text-xs font-bold opacity-85">🗂️ 過往旅程 (${pastTrips.length} 趟)</span>
+              <svg id="chev-past-trips" width="16" height="16" class="acc-chevron w-4 h-4 opacity-60 shrink-0 ${isOpen ? 'rotated' : ''}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </div>
+            <div id="acc-past-trips" class="acc-body ${isOpen ? 'acc-open' : ''}">
+              <div class="acc-inner space-y-3 pt-3.5">${pastTrips.map(renderTripCard).join('')}</div>
+            </div>
+          </div>
+        `;
+      }
+      document.getElementById('trips-list').innerHTML = html || '<div class="glass-card rounded-3xl p-8 text-center text-xs opacity-60">尚無旅程，點擊右上角「＋ 新增旅程」</div>';
+    }
+
+    function autoAssignUncategorized() {
+      let count = 0;
+      receipts.forEach((r) => {
+        if (!r.tripId) {
+          const m = findTripByDate(r.date);
+          if (m) { r.tripId = m.id; count++; }
+        }
+      });
+      saveAllData();
+      renderAll();
+      showToast(`已自動歸類 ${count} 筆收據`);
+    }
+
+    // ==================== RENDER DETAILS ====================
+    function setDetailMode(mode) {
+      detailMode = mode;
+      ['list', 'gallery', 'compare'].forEach((m) => {
+        const btn = document.getElementById(`seg-${m}`);
+        btn.className = `tactile py-1.5 rounded-xl text-xs transition ${m === mode ? 'font-bold bg-white/20' : 'font-semibold opacity-70'}`;
+      });
+      document.getElementById('detail-filters-wrap').classList.toggle('hidden', mode === 'compare');
+      document.getElementById('detail-filter-toggle-btn').classList.toggle('hidden', mode === 'compare');
+      document.getElementById('swipe-hint-text').classList.toggle('hidden', mode !== 'list');
+      renderDetails();
+    }
+
+    async function renderDetails() {
+      const kw = (document.getElementById('detail-search').value || '').trim().toLowerCase();
+      const container = document.getElementById('detail-content');
+
+      const quickOpts = [
+        { id: 'all', label: '全部' }, { id: 'photo', label: '📷 只看有照片' },
+        { id: 'card', label: '💳 信用卡' }, { id: 'tax', label: '🛂 可退稅' }
+      ];
+      document.getElementById('quick-filter-pills').innerHTML = quickOpts.map((q) => `
+        <button onclick="detailQuickFilter='${q.id}'; renderDetails()" class="tactile shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold ${detailQuickFilter === q.id ? 'bg-sky-500 text-white' : 'bg-white/10'}">${q.label}</button>
+      `).join('');
+
+      const usedCountries = [...new Set(receipts.map((r) => r.countryCode))];
+      document.getElementById('country-filter-pills').innerHTML = [
+        `<button onclick="detailCountryFilter='all'; renderDetails()" class="tactile shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold ${detailCountryFilter === 'all' ? 'bg-sky-500 text-white' : 'bg-white/10'}">全部國家</button>`,
+        ...usedCountries.map((code) => {
+          const c = getCountry(code);
+          return `<button onclick="detailCountryFilter='${code}'; renderDetails()" class="tactile shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 ${detailCountryFilter === code ? 'bg-sky-500 text-white' : 'bg-white/10'}">${renderCountryBadge(code)}<span>${c.name}</span></button>`;
+        })
+      ].join('');
+
+      const cats = ['all', '藥妝購物', '美食餐飲', '服飾精品', '交通移動', '住宿飯店', '超商雜貨', '其他消費'];
+      document.getElementById('category-filter-pills').innerHTML = cats.map((cat) => `
+        <button onclick="detailCatFilter='${cat}'; renderDetails()" class="tactile shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold ${detailCatFilter === cat ? 'bg-sky-500 text-white' : 'bg-white/10'}">${cat === 'all' ? '全部分類' : cat}</button>
+      `).join('');
+
+      const activeFilters = (detailQuickFilter !== 'all' ? 1 : 0) + (detailCountryFilter !== 'all' ? 1 : 0) + (detailCatFilter !== 'all' ? 1 : 0);
+      const badge = document.getElementById('detail-filter-badge');
+      badge.textContent = activeFilters;
+      badge.classList.toggle('hidden', activeFilters === 0);
+
+      // Mode 3: Price Comparison
+      if (detailMode === 'compare') {
+        const rows = [];
+        getScopedReceipts().forEach((r) => {
+          (r.items || []).forEach((it) => {
+            const name = `${it.nameZh || ''} ${it.nameOrig || ''}`.toLowerCase();
+            if (!kw || name.includes(kw)) {
+              const unitOrig = (Number(it.price) || 0) / Math.max(1, Number(it.qty) || 1);
+              const unitTwd = unitOrig * (Number(r.exchangeRate) || 1);
+              rows.push({ r, it, unitOrig, unitTwd });
+            }
+          });
+        });
+        rows.sort((a, b) => a.unitTwd - b.unitTwd);
+        if (!rows.length) {
+          container.innerHTML = '<div class="glass-card rounded-3xl p-8 text-center text-xs opacity-60">輸入商品關鍵字（如「合利他命」或「EVE」）即可跨店比價</div>';
+          return;
+        }
+        const minTwd = rows[0].unitTwd;
+        container.innerHTML = rows.map((row, idx) => `
+          <div onclick="openReceiptEditor('${row.r.id}')" class="tactile glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${idx === 0 || row.unitTwd === minTwd ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 font-bold">🏆 歷史最低價</span>' : ''}
+                <p class="text-xs font-bold truncate">${esc(row.it.nameZh || row.it.nameOrig)}</p>
+              </div>
+              <p class="text-[11px] opacity-65 mt-0.5 truncate inline-flex items-center gap-1">${renderCountryBadge(row.r.countryCode)}<span>${esc(row.r.storeNameZh)} · ${row.r.date}</span></p>
+            </div>
+            <div class="text-right shrink-0 num">
+              <p class="text-sm font-extrabold text-emerald-300">NT$${fmtNum(row.unitTwd)}<span class="text-[10px] font-normal opacity-70">/件</span></p>
+              <p class="text-[10px] opacity-65">${row.r.currency} ${fmtNum(row.unitOrig)}</p>
+            </div>
+          </div>
+        `).join('');
+        return;
+      }
+
+      const list = getScopedReceipts().filter((r) => {
+        if (detailQuickFilter === 'photo' && !r.receiptImgId && !(r.itemImgIds && r.itemImgIds.length)) return false;
+        if (detailQuickFilter === 'card' && r.paymentMethod !== '信用卡') return false;
+        if (detailQuickFilter === 'tax' && r.taxMode !== 'new_refund') return false;
+        if (detailCountryFilter !== 'all' && r.countryCode !== detailCountryFilter) return false;
+        if (detailCatFilter !== 'all' && r.category !== detailCatFilter) return false;
+        if (kw) {
+          const hay = `${r.storeNameZh} ${r.storeNameOrig} ${(r.items || []).map((i) => `${i.nameZh} ${i.nameOrig}`).join(' ')}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      // Mode 2: Photo Gallery
+      if (detailMode === 'gallery') {
+        const photoCards = [];
+        for (const r of list) {
+          const ids = [...(r.receiptImgId ? [r.receiptImgId] : []), ...(r.itemImgIds || [])];
+          for (const pid of ids) {
+            const rec = await idbGet('images', pid);
+            if (rec?.dataUrl) photoCards.push({ r, dataUrl: rec.dataUrl, isReceipt: pid === r.receiptImgId });
+          }
+        }
+        if (!photoCards.length) {
+          container.innerHTML = '<div class="glass-card rounded-3xl p-8 text-center text-xs opacity-60">尚無收據或物品實拍照片，請先掃描或補拍物品照</div>';
+          return;
+        }
+        window.__galleryCache = photoCards;
+        container.innerHTML = `<div class="grid grid-cols-2 gap-2.5">${photoCards.map((p, i) => `
+          <div onclick="openGalleryLightbox(${i})" class="tactile glass-card rounded-2xl overflow-hidden cursor-pointer">
+            <div class="aspect-square bg-black/30 relative">
+              <img src="${p.dataUrl}" class="w-full h-full object-cover" alt="照片" />
+              <span class="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-black/60 text-white font-bold">${p.isReceipt ? '🧾 收據' : '📦 物品'}</span>
+            </div>
+            <div class="p-2.5">
+              <p class="text-xs font-bold truncate">${esc(p.r.storeNameZh)}</p>
+              <p class="text-[10px] opacity-65 num">${p.r.date} · NT$${fmtNum(calcReceiptFinancials(p.r).billTwd)}</p>
+            </div>
+          </div>
+        `).join('')}</div>`;
+        return;
+      }
+
+      // Mode 1: List with Swipe-Left & Quick Buttons
+      if (!list.length) {
+        container.innerHTML = '<div class="glass-card rounded-3xl p-8 text-center text-xs opacity-60">找不到符合條件的消費紀錄</div>';
+        return;
+      }
+
+      container.innerHTML = list.map((r) => {
+        const f = calcReceiptFinancials(r);
+        const m = getCategoryMeta(r.category);
+        const pCount = (r.receiptImgId ? 1 : 0) + (r.itemImgIds?.length || 0);
+        const hasLow = r.lowConf && r.lowConf.length > 0;
+        const card = r.paymentMethod === '信用卡' ? cards.find((x) => x.id === r.cardId) : null;
+        return `
+          <div class="swipe-row-wrap">
+            <div class="swipe-actions">
+              <button onclick="quickAddItemPhoto('${r.id}')" class="w-16 bg-sky-500 text-white text-[11px] font-bold flex flex-col items-center justify-center gap-0.5"><span>📷</span><span>補拍</span></button>
+              <button onclick="openReceiptEditor('${r.id}')" class="w-16 bg-amber-500 text-zinc-950 text-[11px] font-bold flex flex-col items-center justify-center gap-0.5"><span>✏️</span><span>編輯</span></button>
+              <button onclick="deleteReceiptById('${r.id}')" class="w-16 bg-rose-500 text-white text-[11px] font-bold flex flex-col items-center justify-center gap-0.5"><span>🗑️</span><span>刪除</span></button>
+            </div>
+            <div class="swipe-front glass-card rounded-[22px] p-3.5 cursor-pointer" onclick="openReceiptEditor('${r.id}')">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center text-lg shrink-0">${m.icon}</div>
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold truncate flex items-center gap-1.5">${renderCountryBadge(r.countryCode)}<span class="truncate">${esc(r.storeNameZh)}</span></p>
+                    <p class="text-[11px] opacity-65 num truncate">${r.date} · ${card ? esc(card.name) : r.paymentMethod}${pCount ? ` · 📷 ${pCount}` : ''}</p>
+                  </div>
+                </div>
+                <div class="text-right shrink-0 num">
+                  <p class="text-sm font-extrabold">NT$${fmtNum(f.billTwd)}</p>
+                  <p class="text-[10px] opacity-65">${r.currency} ${fmtNum(r.totalAmount)}</p>
+                </div>
+              </div>
+              <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                  ${r.taxMode === 'new_refund' ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">🛂 退稅 NT$${fmtNum(f.taxRefundTwd)}</span>` : ''}
+                  ${hasLow ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 font-bold">⚠️ 待核對</span>' : ''}
+                  <span class="text-[10px] opacity-60 truncate">${(r.items || []).slice(0, 2).map((i) => esc(i.nameZh || i.nameOrig)).join('、')}</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                  <button onclick="quickAddItemPhoto('${r.id}')" class="p-1.5 rounded-lg bg-white/10 text-[11px]" title="補拍物品照">📷</button>
+                  <button onclick="deleteReceiptById('${r.id}')" class="p-1.5 rounded-lg bg-white/10 text-[11px]" title="刪除">🗑️</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      bindSwipeRows();
+    }
+
+    function bindSwipeRows() {
+      document.querySelectorAll('.swipe-front').forEach((el) => {
+        let sx = 0, dx = 0, opened = false;
+        el.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; dx = 0; }, { passive: true });
+        el.addEventListener('touchmove', (e) => {
+          dx = e.touches[0].clientX - sx;
+          if (dx < -10) el.style.transform = `translateX(${Math.max(-192, dx)}px)`;
+          else if (opened && dx > 10) el.style.transform = 'translateX(0)';
+        }, { passive: true });
+        el.addEventListener('touchend', () => {
+          if (dx < -60) { el.style.transform = 'translateX(-192px)'; opened = true; }
+          else { el.style.transform = 'translateX(0)'; opened = false; }
+        });
+      });
+    }
+
+    function quickAddItemPhoto(rid) {
+      openReceiptEditor(rid).then(() => {
+        setAccOpen('ed-photos', true, false);
+        document.getElementById('item-photo-camera').click();
+      });
+    }
+
+    // ==================== RECEIPT EDITOR ====================
+    async function openReceiptEditor(existingId, aiPrefill = null, prefillImgData = null) {
+      editingReceiptId = existingId;
+      document.getElementById('editor-title').textContent = existingId ? '編輯收據明細' : (aiPrefill ? 'AI 辨識確認' : '手動新增消費');
+
+      document.getElementById('ed-trip').innerHTML = [
+        '<option value="">（未歸類）</option>',
+        ...trips.map((t) => `<option value="${t.id}">[${t.countryCode}] ${esc(t.name)}</option>`)
+      ].join('');
+      document.getElementById('ed-country').innerHTML = countries.map((c) => `<option value="${c.code}">[${c.code}] ${esc(c.name)} (${c.currency})</option>`).join('');
+      document.getElementById('ed-card-id').innerHTML = cards.map((c) => `<option value="${c.id}">${esc(c.bank)} ${esc(c.name)} (費${c.feeRate}%/回饋${c.cashbackRate}%)</option>`).join('');
+
+      const defCard = cards.find((c) => c.isDefault) || cards[0];
+      let data = existingId ? receipts.find((r) => r.id === existingId) : null;
+
+      edReceiptImgData = prefillImgData || null;
+      edItemPhotos = [];
+      edLowConf = [];
+
+      if (data) {
+        if (data.receiptImgId) {
+          const rec = await idbGet('images', data.receiptImgId);
+          if (rec?.dataUrl) edReceiptImgData = rec.dataUrl;
+        }
+        for (const pid of (data.itemImgIds || [])) {
+          const rec = await idbGet('images', pid);
+          if (rec?.dataUrl) edItemPhotos.push({ id: pid, dataUrl: rec.dataUrl });
+        }
+        edItems = JSON.parse(JSON.stringify(data.items || []));
+        edLowConf = data.lowConf || [];
+      } else if (aiPrefill) {
+        data = aiPrefill;
+        edItems = JSON.parse(JSON.stringify(aiPrefill.items || []));
+        edLowConf = aiPrefill.lowConfidenceFields || [];
+      } else {
+        const activeT = trips.find((t) => t.id === selectedTripId);
+        const cCode = activeT ? activeT.countryCode : 'JP';
+        data = {
+          tripId: activeT ? activeT.id : '',
+          countryCode: cCode,
+          currency: getCountry(cCode).currency,
+          storeNameZh: '', storeNameOrig: '',
+          date: todayStr(), category: '藥妝購物',
+          totalAmount: '', exchangeRate: getCountry(cCode).fallbackRate,
+          paymentMethod: '信用卡', cardId: defCard?.id || '',
+          feeRate: defCard?.feeRate ?? 1.5, cashbackRate: defCard?.cashbackRate ?? 3.0,
+          taxMode: 'none', taxRate: 10, taxStage: 1, luggageType: '託運行李'
+        };
+        edItems = [{ nameZh: '', nameOrig: '', qty: 1, price: '', owner: '自己' }];
+      }
+
+      document.getElementById('ed-store-zh').value = data.storeNameZh || '';
+      document.getElementById('ed-store-orig').value = data.storeNameOrig || '';
+      document.getElementById('ed-date').value = data.date || todayStr();
+      document.getElementById('ed-country').value = data.countryCode || 'JP';
+      document.getElementById('ed-cur-label').textContent = getCountry(document.getElementById('ed-country').value).currency;
+      document.getElementById('ed-category').value = data.category || '藥妝購物';
+      document.getElementById('ed-total').value = data.totalAmount ?? '';
+      document.getElementById('ed-rate').value = data.exchangeRate || getCountry(data.countryCode || 'JP').fallbackRate;
+      document.getElementById('ed-payment').value = data.paymentMethod || '信用卡';
+      document.getElementById('ed-card-id').value = data.cardId || defCard?.id || '';
+      document.getElementById('ed-fee-rate').value = data.feeRate ?? (defCard?.feeRate ?? 1.5);
+      document.getElementById('ed-cb-rate').value = data.cashbackRate ?? (defCard?.cashbackRate ?? 3.0);
+      document.getElementById('ed-tax-mode').value = data.taxMode || 'none';
+      document.getElementById('ed-tax-rate').value = data.taxRate || 10;
+      document.getElementById('ed-tax-stage').value = data.taxStage || 1;
+      document.getElementById('ed-luggage').value = data.luggageType || '託運行李';
+
+      if (data.tripId) {
+        document.getElementById('ed-trip').value = data.tripId;
+        document.getElementById('ed-trip-match-hint').classList.add('hidden');
+      } else {
+        autoMatchEditorTrip();
+      }
+
+      ['ed-store-zh', 'ed-date', 'ed-total'].forEach((id) => document.getElementById(id).classList.remove('low-conf-field'));
+      document.getElementById('ed-low-conf-banner').classList.toggle('hidden', edLowConf.length === 0);
+      if (edLowConf.includes('storeName')) document.getElementById('ed-store-zh').classList.add('low-conf-field');
+      if (edLowConf.includes('date')) document.getElementById('ed-date').classList.add('low-conf-field');
+      if (edLowConf.includes('totalAmount')) document.getElementById('ed-total').classList.add('low-conf-field');
+
+      renderEdPhotosStrip();
+      renderEdItemsList();
+      toggleEditorCardSection();
+      toggleEditorTaxSection();
+      updateEditorLiveCalc();
+      document.getElementById('ed-delete-wrap').classList.toggle('hidden', !existingId);
+
+      setAccOpen('ed-photos', Boolean(edReceiptImgData || edItemPhotos.length), false);
+      setAccOpen('ed-tax', document.getElementById('ed-tax-mode').value !== 'none', false);
+
+      openSheet('editor-sheet');
+      if (!existingId) fetchEditorHistoricalRate(false);
+    }
+
+    function autoMatchEditorTrip() {
+      const d = document.getElementById('ed-date').value;
+      const m = findTripByDate(d);
+      const hint = document.getElementById('ed-trip-match-hint');
+      if (m) {
+        document.getElementById('ed-trip').value = m.id;
+        hint.className = 'rounded-xl px-3 py-2 text-[11px] flex items-center justify-between gap-2 bg-emerald-500/15 border border-emerald-400/30 text-emerald-300';
+        hint.innerHTML = `<span>✨ 已依日期自動配對：<strong>${esc(m.name)}</strong></span>`;
+      } else {
+        document.getElementById('ed-trip').value = '';
+        hint.className = 'rounded-xl px-3 py-2 text-[11px] flex items-center justify-between gap-2 bg-amber-500/15 border border-amber-400/30 text-amber-200';
+        hint.innerHTML = `<span>此日期不在現有旅程中</span><button type="button" onclick="quickCreateTripFromDate('${d}')" class="px-2 py-0.5 rounded-lg bg-amber-400 text-zinc-950 font-bold">＋以此日期快速建旅程</button>`;
+      }
+      hint.classList.remove('hidden');
+    }
+
+    function quickCreateTripFromDate(dateStr) {
+      const cCode = document.getElementById('ed-country').value;
+      const c = getCountry(cCode);
+      const newT = { id: uid('trip'), name: `${c.name}旅程 (${dateStr.slice(5)})`, countryCode: cCode, startDate: dateStr, endDate: dateStr, budgetOrig: 100000, colorBg: TRIP_COLORS[trips.length % TRIP_COLORS.length] };
+      trips.unshift(newT);
+      saveAllData();
+      document.getElementById('ed-trip').innerHTML = ['<option value="">（未歸類）</option>', ...trips.map((t) => `<option value="${t.id}">[${t.countryCode}] ${esc(t.name)}</option>`)].join('');
+      document.getElementById('ed-trip').value = newT.id;
+      autoMatchEditorTrip();
+      renderTrips();
+      renderTripSwitcher();
+      showToast(`已建立並配對「${newT.name}」`);
+    }
+
+    function onEditorDateChange() { autoMatchEditorTrip(); fetchEditorHistoricalRate(false); }
+    function onEditorCountryChange() {
+      const c = getCountry(document.getElementById('ed-country').value);
+      document.getElementById('ed-cur-label').textContent = c.currency;
+      fetchEditorHistoricalRate(false);
+    }
+    function onEditorCardChange() {
+      const c = cards.find((x) => x.id === document.getElementById('ed-card-id').value);
+      if (c) {
+        document.getElementById('ed-fee-rate').value = c.feeRate;
+        document.getElementById('ed-cb-rate').value = c.cashbackRate;
+      }
+      updateEditorLiveCalc();
+    }
+    function toggleEditorCardSection() {
+      document.getElementById('ed-card-box').classList.toggle('hidden', document.getElementById('ed-payment').value !== '信用卡');
+    }
+    function toggleEditorTaxSection() {
+      document.getElementById('ed-tax-details').classList.toggle('hidden', document.getElementById('ed-tax-mode').value !== 'new_refund');
+    }
+
+    async function fetchEditorHistoricalRate(notify) {
+      const c = getCountry(document.getElementById('ed-country').value);
+      const d = document.getElementById('ed-date').value || todayStr();
+      const rate = await fetchHistoricalRate(c.currency, d);
+      document.getElementById('ed-rate').value = rate;
+      updateEditorLiveCalc();
+      if (notify) showToast(`已更新 ${d} 匯率：1 ${c.currency} = ${rate} TWD`);
+    }
+
+    function updateEditorLiveCalc() {
+      const r = {
+        countryCode: document.getElementById('ed-country').value,
+        totalAmount: Number(document.getElementById('ed-total').value) || 0,
+        exchangeRate: Number(document.getElementById('ed-rate').value) || 0,
+        paymentMethod: document.getElementById('ed-payment').value,
+        feeRate: Number(document.getElementById('ed-fee-rate').value) || 0,
+        cashbackRate: Number(document.getElementById('ed-cb-rate').value) || 0,
+        taxMode: document.getElementById('ed-tax-mode').value,
+        taxRate: Number(document.getElementById('ed-tax-rate').value) || 10
+      };
+      const f = calcReceiptFinancials(r);
+      document.getElementById('live-base-twd').textContent = `NT$${fmtNum(f.baseTwd)}`;
+      document.getElementById('live-fee-twd').textContent = `+NT$${fmtNum(f.feeTwd)}`;
+      document.getElementById('live-bill-twd').textContent = `NT$${fmtNum(f.billTwd)}`;
+      document.getElementById('live-net-twd').textContent = `回饋 NT$${fmtNum(f.cashbackTwd)} · 淨 NT$${fmtNum(f.netTwd)}`;
+      document.getElementById('ed-tax-est-text').textContent = `${fmtNum(f.taxRefundOrig)} ${getCountry(r.countryCode).currency} (≈ NT$${fmtNum(f.taxRefundTwd)})`;
+    }
+
+    function renderEdPhotosStrip() {
+      const strip = document.getElementById('ed-photos-strip');
+      const total = (edReceiptImgData ? 1 : 0) + edItemPhotos.length;
+      document.getElementById('ed-photos-cnt').textContent = total ? `(${total} 張)` : '';
+      const arr = [];
+      if (edReceiptImgData) arr.push({ dataUrl: edReceiptImgData, label: '🧾 收據', type: 'receipt' });
+      edItemPhotos.forEach((p, idx) => arr.push({ dataUrl: p.dataUrl, label: `📦 #${idx + 1}`, type: 'item', idx }));
+      if (!arr.length) {
+        strip.innerHTML = '<p class="text-[11px] opacity-55 py-1">尚無照片，可點擊上方按鈕拍攝或上傳</p>';
+        return;
+      }
+      strip.innerHTML = arr.map((p, i) => `
+        <div class="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-white/20">
+          <img src="${p.dataUrl}" onclick="openEditorLightbox(${i})" class="w-full h-full object-cover cursor-pointer" alt="縮圖" />
+          <span class="absolute bottom-0 inset-x-0 bg-black/60 text-[9px] text-white text-center">${p.label}</span>
+          <button type="button" onclick="removeEdPhoto('${p.type}', ${p.idx ?? -1})" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function removeEdPhoto(type, idx) {
+      if (type === 'receipt') {
+        const backup = edReceiptImgData;
+        edReceiptImgData = null;
+        renderEdPhotosStrip();
+        showToast('已移除收據照片', () => { edReceiptImgData = backup; renderEdPhotosStrip(); });
+      } else {
+        const backup = edItemPhotos[idx];
+        edItemPhotos.splice(idx, 1);
+        renderEdPhotosStrip();
+        showToast('已移除物品照片', () => { edItemPhotos.splice(idx, 0, backup); renderEdPhotosStrip(); });
+      }
+    }
+
+    async function handleReplaceReceiptPhoto(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      edReceiptImgData = await compressImageFile(file, 1280, 0.8);
+      setAccOpen('ed-photos', true, false);
+      renderEdPhotosStrip();
+      e.target.value = '';
+    }
+
+    async function handleAddItemPhotos(e) {
+      const files = Array.from(e.target.files || []);
+      for (const f of files) {
+        if (edItemPhotos.length >= 12) { showToast('每筆收據最多 12 張物品照片'); break; }
+        const dataUrl = await compressImageFile(f, 1200, 0.78);
+        edItemPhotos.push({ id: uid('img'), dataUrl });
+      }
+      setAccOpen('ed-photos', true, false);
+      renderEdPhotosStrip();
+      e.target.value = '';
+    }
+
+    function renderEdItemsList() {
+      document.getElementById('ed-items-list').innerHTML = edItems.map((it, i) => `
+        <div class="rounded-xl bg-white/[0.06] p-2.5 space-y-1.5">
+          <div class="flex items-center gap-1.5">
+            <input type="text" value="${esc(it.nameZh)}" placeholder="商品名稱" oninput="edItems[${i}].nameZh=this.value" class="flex-1 px-2.5 py-1.5 rounded-lg glass-input text-xs" />
+            <input type="number" value="${it.price}" placeholder="金額" oninput="edItems[${i}].price=Number(this.value)||0" class="w-20 px-2 py-1.5 rounded-lg glass-input text-xs text-right num" />
+            <button type="button" onclick="edItems.splice(${i},1); renderEdItemsList()" class="text-rose-400 text-xs px-1">✕</button>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-[11px]">
+            <div class="flex items-center gap-1.5">
+              <span class="opacity-60">數量</span>
+              <input type="number" min="1" value="${it.qty || 1}" oninput="edItems[${i}].qty=Math.max(1,Number(this.value)||1)" class="w-12 px-1.5 py-0.5 rounded-lg glass-input text-center num" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="opacity-60">歸屬人</span>
+              <input type="text" value="${esc(it.owner || '自己')}" oninput="edItems[${i}].owner=this.value" class="w-20 px-2 py-0.5 rounded-lg glass-input text-center" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addEditorItemRow() { edItems.push({ nameZh: '', nameOrig: '', qty: 1, price: '', owner: '自己' }); renderEdItemsList(); }
+    function sumItemsToTotal() {
+      const s = edItems.reduce((acc, it) => acc + (Number(it.price) || 0), 0);
+      document.getElementById('ed-total').value = s;
+      updateEditorLiveCalc();
+    }
+
+    async function saveReceiptFromEditor() {
+      const cCode = document.getElementById('ed-country').value;
+      const c = getCountry(cCode);
+      const id = editingReceiptId || uid('rcpt');
+
+      let receiptImgId = null;
+      if (edReceiptImgData) {
+        receiptImgId = `${id}_receipt`;
+        await idbPut('images', { id: receiptImgId, dataUrl: edReceiptImgData });
+      }
+      const itemImgIds = [];
+      for (const p of edItemPhotos) {
+        const pid = p.id || uid('img');
+        await idbPut('images', { id: pid, dataUrl: p.dataUrl });
+        itemImgIds.push(pid);
+      }
+
+      const rec = {
+        id,
+        tripId: document.getElementById('ed-trip').value || '',
+        countryCode: cCode,
+        currency: c.currency,
+        storeNameZh: document.getElementById('ed-store-zh').value.trim() || '未命名商店',
+        storeNameOrig: document.getElementById('ed-store-orig').value.trim(),
+        date: document.getElementById('ed-date').value || todayStr(),
+        category: document.getElementById('ed-category').value,
+        totalAmount: Number(document.getElementById('ed-total').value) || 0,
+        exchangeRate: Number(document.getElementById('ed-rate').value) || c.fallbackRate,
+        paymentMethod: document.getElementById('ed-payment').value,
+        cardId: document.getElementById('ed-card-id').value,
+        feeRate: Number(document.getElementById('ed-fee-rate').value) || 0,
+        cashbackRate: Number(document.getElementById('ed-cb-rate').value) || 0,
+        taxMode: document.getElementById('ed-tax-mode').value,
+        taxRate: Number(document.getElementById('ed-tax-rate').value) || 10,
+        taxStage: Number(document.getElementById('ed-tax-stage').value) || 1,
+        luggageType: document.getElementById('ed-luggage').value,
+        receiptImgId,
+        itemImgIds,
+        lowConf: [],
+        items: edItems.filter((it) => it.nameZh || it.price)
+      };
+
+      const idx = receipts.findIndex((r) => r.id === id);
+      if (idx >= 0) receipts[idx] = rec;
+      else receipts.unshift(rec);
+
+      saveAllData();
+      closeSheet('editor-sheet');
+      renderAll();
+      updateIDBStats();
+      showToast('已儲存收據');
+    }
+
+    function deleteEditingReceipt() {
+      if (!editingReceiptId) return;
+      const id = editingReceiptId;
+      closeSheet('editor-sheet');
+      deleteReceiptById(id);
+    }
+
+    function deleteReceiptById(id) {
+      const idx = receipts.findIndex((r) => r.id === id);
+      if (idx < 0) return;
+      const removed = receipts[idx];
+      receipts.splice(idx, 1);
+      saveAllData();
+      renderAll();
+      showToast(`已刪除「${removed.storeNameZh}」`, () => {
+        receipts.splice(idx, 0, removed);
+        saveAllData();
+        renderAll();
+      });
+    }
+
+    // ==================== GEMINI AI RECEIPT SCANNER & OFFLINE QUEUE ====================
+    async function callGeminiReceiptAI(base64DataUrl) {
+      const base64 = base64DataUrl.split(',')[1];
+      const apiKey = customApiKey.trim();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${aiModel}:generateContent?key=${apiKey}`;
+      const prompt = `請分析這張海外旅遊收據，嚴格回傳 JSON（不要包含 markdown 標記）。
+規則：
+1. 若為日本令和年份（如令和8年 / R8），請自動換算為西元年（令和元年=2019，令和8年=2026）。
+2. countryCode 填 2 碼 ISO（如 JP, KR, TH, US, EU, TW），currency 填 3 碼 ISO（如 JPY, KRW, THB, USD, EUR, TWD）。
+3. category 限選：藥妝購物、美食餐飲、服飾精品、交通移動、住宿飯店、景點門票、超商雜貨、其他消費。
+4. paymentMethod 限選：信用卡、現金、電子支付。
+5. 若收據反光或印刷模糊不確定，將欄位名（storeName, date, totalAmount）放入 lowConfidenceFields 陣列。
+JSON 格式：
+{"countryCode":"JP","currency":"JPY","storeNameOrig":"","storeNameZh":"","date":"YYYY-MM-DD","category":"藥妝購物","totalAmount":0,"paymentMethod":"信用卡","taxRefundEligible":false,"lowConfidenceFields":[],"items":[{"nameOrig":"","nameZh":"","qty":1,"price":0}]}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: base64 } }] }],
+        generationConfig: { responseMimeType: 'application/json' }
+      };
+
+      let delay = 1000;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (res.ok) {
+          const json = await res.json();
+          const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (txt) return JSON.parse(txt);
+        }
+        await new Promise((r) => setTimeout(r, delay));
+        delay *= 2;
+      }
+      throw new Error('AI 辨識失敗');
+    }
+
+    async function handleScanForAI(e) {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      const overlay = document.getElementById('ai-loading-overlay');
+      overlay.classList.remove('hidden'); overlay.classList.add('flex');
+      const imgData = await compressImageFile(file, 1280, 0.8);
+      try {
+        const ai = await callGeminiReceiptAI(imgData);
+        const rate = await fetchHistoricalRate(ai.currency || 'JPY', ai.date || todayStr());
+        const defCard = cards.find((c) => c.isDefault) || cards[0];
+        const prefill = {
+          countryCode: ai.countryCode || 'JP',
+          currency: ai.currency || 'JPY',
+          storeNameZh: ai.storeNameZh || ai.storeNameOrig || '',
+          storeNameOrig: ai.storeNameOrig || '',
+          date: ai.date || todayStr(),
+          category: ai.category || '藥妝購物',
+          totalAmount: Number(ai.totalAmount) || 0,
+          exchangeRate: rate,
+          paymentMethod: ai.paymentMethod || '信用卡',
+          cardId: defCard?.id || '',
+          feeRate: defCard?.feeRate ?? 1.5,
+          cashbackRate: defCard?.cashbackRate ?? 3.0,
+          taxMode: ai.taxRefundEligible ? 'new_refund' : 'none',
+          taxRate: 10, taxStage: 1, luggageType: '託運行李',
+          lowConfidenceFields: ai.lowConfidenceFields || [],
+          items: (ai.items || []).map((i) => ({ ...i, owner: '自己' }))
+        };
+        overlay.classList.add('hidden'); overlay.classList.remove('flex');
+        openReceiptEditor(null, prefill, imgData);
+      } catch (err) {
+        overlay.classList.add('hidden'); overlay.classList.remove('flex');
+        showToast('AI 辨識失敗，已保留收據原圖供手動輸入');
+        openReceiptEditor(null, null, imgData);
+      }
+    }
+
+    async function handleQueuePhotos(e) {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      for (const f of files) {
+        const dataUrl = await compressImageFile(f, 1280, 0.78);
+        const item = { id: uid('q'), dataUrl, createdAt: Date.now() };
+        await idbPut('queue', item);
+        offlineQueue.push(item);
+      }
+      renderQueueBanner();
+      showToast(`已暫存 ${files.length} 張收據至離線佇列`);
+    }
+
+    async function processOfflineQueue() {
+      if (!offlineQueue.length) return;
+      const overlay = document.getElementById('ai-loading-overlay');
+      overlay.classList.remove('hidden'); overlay.classList.add('flex');
+      let done = 0;
+      const defCard = cards.find((c) => c.isDefault) || cards[0];
+      for (const q of [...offlineQueue]) {
+        document.getElementById('ai-loading-title').textContent = `批次辨識中 (${done + 1} / ${offlineQueue.length})...`;
+        try {
+          const ai = await callGeminiReceiptAI(q.dataUrl);
+          const rate = await fetchHistoricalRate(ai.currency || 'JPY', ai.date || todayStr());
+          const id = uid('rcpt');
+          const imgId = `${id}_receipt`;
+          await idbPut('images', { id: imgId, dataUrl: q.dataUrl });
+          const matchedTrip = findTripByDate(ai.date || todayStr());
+          receipts.unshift({
+            id, tripId: matchedTrip ? matchedTrip.id : '',
+            countryCode: ai.countryCode || 'JP', currency: ai.currency || 'JPY',
+            storeNameZh: ai.storeNameZh || ai.storeNameOrig || '未命名商店',
+            storeNameOrig: ai.storeNameOrig || '', date: ai.date || todayStr(),
+            category: ai.category || '藥妝購物', totalAmount: Number(ai.totalAmount) || 0,
+            exchangeRate: rate, paymentMethod: ai.paymentMethod || '信用卡',
+            cardId: defCard?.id || '', feeRate: defCard?.feeRate ?? 1.5, cashbackRate: defCard?.cashbackRate ?? 3.0,
+            taxMode: ai.taxRefundEligible ? 'new_refund' : 'none', taxRate: 10, taxStage: 1, luggageType: '託運行李',
+            receiptImgId: imgId, itemImgIds: [], lowConf: ai.lowConfidenceFields || [],
+            items: (ai.items || []).map((i) => ({ ...i, owner: '自己' }))
+          });
+          await idbDelete('queue', q.id);
+          offlineQueue = offlineQueue.filter((x) => x.id !== q.id);
+          done++;
+        } catch (e) {}
+      }
+      saveAllData();
+      overlay.classList.add('hidden'); overlay.classList.remove('flex');
+      document.getElementById('ai-loading-title').textContent = 'Gemini AI 正在解析收據...';
+      renderAll();
+      updateIDBStats();
+      showToast(`批次完成 ${done} 筆收據辨識`);
+    }
+
+    async function clearOfflineQueue() {
+      for (const q of offlineQueue) await idbDelete('queue', q.id);
+      offlineQueue = [];
+      renderQueueBanner();
+      showToast('已清空離線佇列');
+    }
+
+    // ==================== 2026 JAPAN TAX-FREE TRACKER ====================
+    function openTaxFreeSheet() {
+      runTaxCalc();
+      renderTaxFreeList();
+      openSheet('taxfree-sheet');
+    }
+
+    function runTaxCalc() {
+      const val = Number(document.getElementById('tf-calc-jpy').value) || 0;
+      const type = document.getElementById('tf-calc-type').value;
+      const rate = Number(document.getElementById('tf-calc-rate').value) || 10;
+      const fee = Number(document.getElementById('tf-calc-fee').value) || 0;
+      const exc = type === 'inc' ? val / (1 + rate / 100) : val;
+      const inc = type === 'inc' ? val : val * (1 + rate / 100);
+      const refund = (inc - exc) * (1 - fee / 100);
+      const ok = exc >= 5000;
+      document.getElementById('tf-calc-result').innerHTML = `
+        <div class="flex justify-between"><span>未稅金額</span><span class="font-bold ${ok ? 'text-emerald-300' : 'text-amber-300'}">¥${fmtNum(exc)} ${ok ? '✅ 已達門檻' : `（差 ¥${fmtNum(5000 - exc)}）`}</span></div>
+        <div class="flex justify-between"><span>結帳先付含稅</span><span>¥${fmtNum(inc)}</span></div>
+        <div class="flex justify-between text-emerald-300 font-bold"><span>出境預估退稅</span><span>¥${fmtNum(refund)}</span></div>
+      `;
+    }
+
+    function renderTaxFreeList() {
+      const list = getScopedReceipts().filter((r) => r.taxMode === 'new_refund');
+      const stages = ['已購含稅', '待查驗', '海關已驗', '退稅入帳'];
+      document.getElementById('taxfree-list').innerHTML = list.length ? list.map((r) => {
+        const f = calcReceiptFinancials(r);
+        const st = Number(r.taxStage) || 1;
+        const lug = r.luggageType || '託運行李';
+        return `
+          <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold">${esc(r.storeNameZh)}</p>
+                <div class="flex items-center gap-1.5 mt-1">
+                  <span class="text-[11px] opacity-65 num">${r.date}</span>
+                  <button onclick="toggleReceiptLuggage('${r.id}')" class="tactile text-[10px] px-2 py-0.5 rounded-full bg-white/10 font-semibold">${lug === '託運行李' ? '🧳 託運行李' : '🎒 隨身手提'}</button>
+                </div>
+              </div>
+              <div class="text-right num">
+                <p class="text-xs font-extrabold text-emerald-300">退 NT$${fmtNum(f.taxRefundTwd)}</p>
+                <p class="text-[10px] opacity-65">¥${fmtNum(f.taxRefundOrig)}</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-4 gap-1">
+              ${stages.map((label, i) => `
+                <button onclick="setReceiptTaxStage('${r.id}', ${i + 1})" class="tactile py-1.5 rounded-lg text-[10px] font-bold ${st >= i + 1 ? 'bg-emerald-500 text-zinc-950' : 'bg-white/10 opacity-60'}">${i + 1}.${label}</button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('') : '<p class="text-xs opacity-60 text-center py-6">目前尚無標記為「2026 新制退稅」的收據</p>';
+    }
+
+    function setReceiptTaxStage(rid, stage) {
+      const r = receipts.find((x) => x.id === rid);
+      if (!r) return;
+      r.taxStage = stage;
+      saveAllData();
+      renderTaxFreeList();
+      showToast('已更新退稅進度');
+    }
+
+    function toggleReceiptLuggage(rid) {
+      const r = receipts.find((x) => x.id === rid);
+      if (!r) return;
+      r.luggageType = r.luggageType === '隨身手提' ? '託運行李' : '隨身手提';
+      saveAllData();
+      renderTaxFreeList();
+    }
+
+    // ==================== PROXY SHOPPING / SPLIT BILL ====================
+    function openSplitSheet() {
+      const people = {};
+      getScopedReceipts().forEach((r) => {
+        const f = calcReceiptFinancials(r);
+        const itemSum = (r.items || []).reduce((s, it) => s + (Number(it.price) || 0), 0) || (Number(r.totalAmount) || 1);
+        (r.items || []).forEach((it) => {
+          const owner = (it.owner || '自己').trim() || '自己';
+          const ratio = (Number(it.price) || 0) / itemSum;
+          const shareTwd = f.billTwd * ratio;
+          if (!people[owner]) people[owner] = { totalTwd: 0, lines: [] };
+          people[owner].totalTwd += shareTwd;
+          people[owner].lines.push(`${it.nameZh || it.nameOrig} (${r.storeNameZh}) NT$${fmtNum(shareTwd)}`);
+        });
+      });
+
+      const entries = Object.entries(people).sort((a, b) => (a[0] === '自己' ? -1 : b[1].totalTwd - a[1].totalTwd));
+      document.getElementById('split-people-list').innerHTML = entries.length ? entries.map(([name, info]) => `
+        <div class="glass-card rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold">👤 ${esc(name)}</span>
+            <span class="text-base font-extrabold text-sky-300 num">NT$${fmtNum(info.totalTwd)}</span>
+          </div>
+          <ul class="text-[11px] opacity-75 space-y-1 list-disc pl-4">
+            ${info.lines.map((l) => `<li>${esc(l)}</li>`).join('')}
+          </ul>
+          ${name !== '自己' ? `<button onclick="copyLineBill('${esc(name)}', ${Math.round(info.totalTwd)}, ${JSON.stringify(info.lines).replace(/"/g, '&quot;')})" class="tactile w-full py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold">📋 複製 LINE 請款清單</button>` : ''}
+        </div>
+      `).join('') : '<p class="text-xs opacity-60 text-center py-6">尚無商品明細可供分帳</p>';
+
+      openSheet('split-sheet');
+    }
+
+    function copyLineBill(name, total, lines) {
+      const text = `【旅遊代購請款單 - ${name}】\n${lines.map((l) => '• ' + l).join('\n')}\n──────────────\n總計（含當日匯率與刷卡手續費）：NT$${fmtNum(total)}`;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(`已複製 ${name} 的 LINE 請款清單`);
+    }
+
+    // ==================== TRIP CRUD ====================
+    function openTripEditor(tid) {
+      editingTripId = tid;
+      document.getElementById('tr-country').innerHTML = countries.map((c) => `<option value="${c.code}">[${c.code}] ${esc(c.name)} (${c.currency})</option>`).join('');
+      const t = tid ? trips.find((x) => x.id === tid) : null;
+      document.getElementById('trip-ed-title').textContent = t ? '編輯旅程' : '新增旅程';
+      document.getElementById('tr-name').value = t?.name || '';
+      document.getElementById('tr-country').value = t?.countryCode || 'JP';
+      document.getElementById('tr-budget').value = t?.budgetOrig || '';
+      document.getElementById('tr-start').value = t?.startDate || todayStr();
+      document.getElementById('tr-end').value = t?.endDate || todayStr();
+      selectedTripColor = t?.colorBg || TRIP_COLORS[0];
+      document.getElementById('tr-del-btn').classList.toggle('hidden', !t);
+      renderTripColorPicker();
+      openSheet('trip-sheet');
+    }
+
+    function renderTripColorPicker() {
+      document.getElementById('tr-color-picker').innerHTML = TRIP_COLORS.map((bg) => `
+        <button type="button" onclick="selectedTripColor='${bg}'; renderTripColorPicker()" class="h-9 rounded-xl border-2 ${selectedTripColor === bg ? 'border-white scale-105' : 'border-transparent opacity-70'}" style="background:${bg}"></button>
+      `).join('');
+    }
+
+    function saveTrip() {
+      const rec = {
+        id: editingTripId || uid('trip'),
+        name: document.getElementById('tr-name').value.trim() || '未命名旅程',
+        countryCode: document.getElementById('tr-country').value,
+        budgetOrig: Number(document.getElementById('tr-budget').value) || 0,
+        startDate: document.getElementById('tr-start').value || todayStr(),
+        endDate: document.getElementById('tr-end').value || todayStr(),
+        colorBg: selectedTripColor
+      };
+      const idx = trips.findIndex((t) => t.id === rec.id);
+      if (idx >= 0) trips[idx] = rec;
+      else trips.unshift(rec);
+      saveAllData();
+      closeSheet('trip-sheet');
+      renderAll();
+      showToast('已儲存旅程');
+    }
+
+    function deleteTrip() {
+      if (!editingTripId) return;
+      const tid = editingTripId;
+      trips = trips.filter((t) => t.id !== tid);
+      receipts.forEach((r) => { if (r.tripId === tid) r.tripId = ''; });
+      if (selectedTripId === tid) selectedTripId = 'all';
+      saveAllData();
+      closeSheet('trip-sheet');
+      renderAll();
+      showToast('已刪除旅程，收據已轉為未歸類');
+    }
+
+    // ==================== CREDIT CARDS & COUNTRIES CRUD ====================
+    function renderSettingsCards() {
+      const defCard = cards.find((c) => c.isDefault) || cards[0];
+      document.getElementById('set-cards-summary').textContent = `共 ${cards.length} 張${defCard ? `・預設：${defCard.bank} ${defCard.name}` : ''}`;
+      document.getElementById('set-countries-summary').textContent = `已啟用 ${countries.length} 個國家`;
+      document.getElementById('settings-countries-chips').innerHTML = countries.map((c) => `
+        <span class="text-[11px] px-2.5 py-1 rounded-full bg-white/10 font-medium inline-flex items-center gap-1">${renderCountryBadge(c.code)}<span>${esc(c.name)} (${c.currency})</span></span>
+      `).join('');
+
+      document.getElementById('settings-cards-list').innerHTML = cards.map((c) => `
+        <div onclick="openCardEditor('${c.id}')" class="tactile rounded-2xl bg-white/[0.06] p-3 flex items-center justify-between cursor-pointer">
+          <div>
+            <p class="text-xs font-bold">${esc(c.bank)} ${esc(c.name)} ${c.isDefault ? '<span class="text-[10px] text-sky-300">★預設</span>' : ''}</p>
+            <p class="text-[11px] opacity-65 num">手續費 ${c.feeRate}% · 回饋 ${c.cashbackRate}% · 上限 ${c.cashbackCap ? 'NT$' + fmtNum(c.cashbackCap) : '無上限'}</p>
+          </div>
+          <span class="text-xs opacity-50">編輯 ›</span>
+        </div>
+      `).join('');
+    }
+
+    function openCardEditor(cid) {
+      editingCardId = cid;
+      const c = cid ? cards.find((x) => x.id === cid) : null;
+      document.getElementById('card-ed-title').textContent = c ? '編輯信用卡' : '新增信用卡';
+      document.getElementById('cd-bank').value = c?.bank || '';
+      document.getElementById('cd-name').value = c?.name || '';
+      document.getElementById('cd-fee').value = c?.feeRate ?? 1.5;
+      document.getElementById('cd-cb').value = c?.cashbackRate ?? 3.0;
+      document.getElementById('cd-cap').value = c?.cashbackCap ?? 0;
+      document.getElementById('cd-default').checked = Boolean(c?.isDefault);
+      document.getElementById('cd-del-btn').classList.toggle('hidden', !c);
+      openSheet('card-sheet');
+    }
+
+    function saveCard() {
+      const isDef = document.getElementById('cd-default').checked;
+      if (isDef) cards.forEach((c) => c.isDefault = false);
+      const rec = {
+        id: editingCardId || uid('card'),
+        bank: document.getElementById('cd-bank').value.trim() || '銀行',
+        name: document.getElementById('cd-name').value.trim() || '信用卡',
+        feeRate: Number(document.getElementById('cd-fee').value) || 0,
+        cashbackRate: Number(document.getElementById('cd-cb').value) || 0,
+        cashbackCap: Number(document.getElementById('cd-cap').value) || 0,
+        isDefault: isDef
+      };
+      const idx = cards.findIndex((c) => c.id === rec.id);
+      if (idx >= 0) cards[idx] = rec;
+      else cards.push(rec);
+      saveAllData();
+      closeSheet('card-sheet');
+      renderAll();
+      showToast('已儲存信用卡');
+    }
+
+    function deleteCard() {
+      if (!editingCardId) return;
+      cards = cards.filter((c) => c.id !== editingCardId);
+      saveAllData();
+      closeSheet('card-sheet');
+      renderAll();
+      showToast('已刪除信用卡');
+    }
+
+    function addCustomCountry() {
+      const code = document.getElementById('custom-c-code').value.trim().toUpperCase();
+      const name = document.getElementById('custom-c-name').value.trim();
+      const currency = document.getElementById('custom-c-cur').value.trim().toUpperCase();
+      if (code.length !== 2 || !name || currency.length !== 3) { showToast('請輸入 2 碼國家代碼、名稱與 3 碼幣別'); return; }
+      countries.push({ code, name, currency, symbol: currency, fallbackRate: 1 });
+      saveAllData();
+      document.getElementById('custom-c-code').value = '';
+      document.getElementById('custom-c-name').value = '';
+      document.getElementById('custom-c-cur').value = '';
+      renderSettingsCards();
+      showToast(`已加入 [${code}] ${name} (${currency})`);
+    }
+
+    // ==================== LIGHTBOX ====================
+    function openEditorLightbox(idx) {
+      const imgs = [];
+      if (edReceiptImgData) imgs.push({ dataUrl: edReceiptImgData, caption: '收據原圖', receiptId: null });
+      edItemPhotos.forEach((p, i) => imgs.push({ dataUrl: p.dataUrl, caption: `物品實拍 #${i + 1}`, receiptId: null }));
+      openLightboxWith(imgs, idx);
+    }
+
+    function openGalleryLightbox(idx) {
+      const imgs = (window.__galleryCache || []).map((p) => ({ dataUrl: p.dataUrl, caption: `${p.r.storeNameZh} (${p.r.date})`, receiptId: p.r.id }));
+      openLightboxWith(imgs, idx);
+    }
+
+    function openLightboxWith(imgs, idx) {
+      if (!imgs.length) return;
+      lbImages = imgs; lbIndex = idx; lbZoomed = false;
+      updateLightboxView();
+      const lb = document.getElementById('lightbox');
+      lb.classList.remove('hidden'); lb.classList.add('flex');
+    }
+
+    function updateLightboxView() {
+      const cur = lbImages[lbIndex];
+      const img = document.getElementById('lb-img');
+      img.src = cur.dataUrl;
+      img.style.transform = lbZoomed ? 'scale(2)' : 'scale(1)';
+      document.getElementById('lb-zoom-btn').textContent = lbZoomed ? '2x' : '1x';
+      document.getElementById('lb-counter').textContent = `${lbIndex + 1} / ${lbImages.length}`;
+      document.getElementById('lb-caption').textContent = cur.caption || '';
+      document.getElementById('lb-jump-btn').classList.toggle('hidden', !cur.receiptId);
+    }
+
+    function jumpFromLightbox() {
+      const rid = lbImages[lbIndex]?.receiptId;
+      closeLightbox();
+      if (rid) openReceiptEditor(rid);
+    }
+
+    function navLightbox(dir) { lbIndex = (lbIndex + dir + lbImages.length) % lbImages.length; lbZoomed = false; updateLightboxView(); }
+    function toggleLightboxZoom() { lbZoomed = !lbZoomed; updateLightboxView(); }
+    function closeLightbox() { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); }
+    function downloadLightboxImg() {
+      const a = document.createElement('a');
+      a.href = lbImages[lbIndex].dataUrl;
+      a.download = `travel_photo_${Date.now()}.jpg`;
+      a.click();
+    }
+
+    // ==================== SETTINGS, EXPORT & IMPORT ====================
+    function updateAiStatusPill() {
+      const el = document.getElementById('set-ai-status');
+      document.getElementById('set-ai-summary').textContent = `模型：${aiModel}`;
+      if (customApiKey.trim()) {
+        el.textContent = '自訂 Key';
+        el.className = 'text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-bold';
+      } else {
+        el.textContent = '內建可用';
+        el.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold';
+      }
+    }
+    function toggleApiKeyVis() { const el = document.getElementById('setting-apikey'); el.type = el.type === 'password' ? 'text' : 'password'; }
+    function saveAiSettings(notify = false) {
+      customApiKey = document.getElementById('setting-apikey').value.trim();
+      aiModel = document.getElementById('setting-model').value;
+      localStorage.setItem(LS_KEYS.API_KEY, customApiKey);
+      localStorage.setItem(LS_KEYS.MODEL, aiModel);
+      updateAiStatusPill();
+      if (notify) showToast('已儲存 Gemini AI 連線設定');
+    }
+    function clearApiKey() {
+      customApiKey = '';
+      document.getElementById('setting-apikey').value = '';
+      localStorage.removeItem(LS_KEYS.API_KEY);
+      updateAiStatusPill();
+      showToast('已清除 API Key');
+    }
+
+    async function updateIDBStats() {
+      try {
+        const imgs = await idbGetAll('images');
+        const bytes = imgs.reduce((s, x) => s + (x.dataUrl ? x.dataUrl.length * 0.75 : 0), 0);
+        document.getElementById('idb-stats-badge').textContent = `${receipts.length} 筆收據 · ${imgs.length} 張照片 (${(bytes / 1048576).toFixed(2)} MB)`;
+      } catch {}
+    }
+
+    function exportCSV(scope) {
+      const list = scope === 'current' ? getScopedReceipts() : receipts;
+      const headers = ['日期', '旅程', '國家', '商店名稱', '分類', '幣別', '原幣金額', '匯率', '付款方式', '信用卡銀行', '信用卡名稱', '台幣本金', '海外手續費', '最終實付台幣', '預估回饋', '預估退稅', '扣回饋淨支出'];
+      const rows = list.map((r) => {
+        const f = calcReceiptFinancials(r);
+        const t = trips.find((x) => x.id === r.tripId)?.name || '未歸類';
+        const cd = cards.find((x) => x.id === r.cardId);
+        return [r.date, t, getCountry(r.countryCode).name, r.storeNameZh, r.category, r.currency, r.totalAmount, r.exchangeRate, r.paymentMethod, cd ? cd.bank : '', cd ? cd.name : '', Math.round(f.baseTwd), Math.round(f.feeTwd), Math.round(f.billTwd), Math.round(f.cashbackTwd), Math.round(f.taxRefundTwd), Math.round(f.netTwd)];
+      });
+      const csv = '\uFEFF' + [headers, ...rows].map((row) => row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `旅帳AI_${todayStr()}.csv`;
+      a.click();
+      showToast('已匯出 Excel CSV');
+    }
+
+    async function exportJSON(withPhotos) {
+      const payload = { trips, receipts, cards, countries, theme, images: withPhotos ? await idbGetAll('images') : [] };
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+      a.download = `旅帳AI備份_${withPhotos ? '含照片_' : ''}${todayStr()}.json`;
+      a.click();
+      showToast(withPhotos ? '已匯出完整 JSON 備份（含照片）' : '已匯出輕量 JSON 備份');
+    }
+
+    async function importJSON(e) {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (Array.isArray(data.trips)) trips = data.trips;
+        if (Array.isArray(data.receipts)) receipts = data.receipts;
+        if (Array.isArray(data.cards)) cards = data.cards;
+        if (Array.isArray(data.countries)) countries = data.countries;
+        if (data.theme) { theme = { ...theme, ...data.theme }; applyTheme(); syncThemeInputs(); }
+        if (Array.isArray(data.images)) {
+          for (const img of data.images) await idbPut('images', img);
+        }
+        saveAllData();
+        renderAll();
+        updateIDBStats();
+        showToast('已成功還原備份資料');
+      } catch {
+        showToast('JSON 檔案格式錯誤');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

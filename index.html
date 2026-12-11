@@ -219,6 +219,12 @@
       max-width: 100%;
       box-sizing: border-box;
     }
+    select.glass-input.compact-select {
+      height: 36px;
+      min-height: 36px;
+      padding-top: 0;
+      padding-bottom: 0;
+    }
     input[type="date"].glass-input {
       -webkit-appearance: none;
       appearance: none;
@@ -1753,13 +1759,17 @@
 
     // ==================== AUTO TAX RATE DETECTION (8% FOOD vs 10% GENERAL) ====================
     function inferItemTaxRate(item, category = '') {
+      const text = `${item?.nameZh || ''} ${item?.nameOrig || ''}`.toLowerCase();
+      // 明確 10% 非食品／酒類／付費購物袋（避免誤判「10袋入／袋入り」等零食包裝）
+      const general10Re = /(啤酒|梅酒|清酒|燒酒|紅酒|白酒|氣泡酒|威士忌|沙瓦|調酒|果實酒|日本酒|生啤|ハイボール|ビール|チューハイ|サワー|焼酎|ワイン|ウイスキー|シャンパン|アルコール|塑膠袋|購物袋|提袋|手提袋|環保袋|紙袋|レジ袋|ショッパー|マイバッグ|買物袋|有料袋|ビニール袋|醫藥|維他命|合利他命|眼藥水|貼布|止痛藥|感冒藥|胃藥|整腸|軟膏|藥膏|医薬品|面膜|化妝品|化妝水|口紅|唇膏|腮紅|眼影|粉底|洗面乳|乳液|精華液|防曬|卸妝|牙膏|牙刷|洗髮|護髮|沐浴|香氛|香水|衣服|上衣|外套|長褲|短褲|裙子|鞋子|襪子|包包|背包|雨傘|電器|耳機|充電器|玩具|公仔|文具|雜貨|毛巾|保溫瓶|10%|標準税率)/i;
+      if (general10Re.test(text)) return 10;
+
+      // 明確 8% 食品／零食／餅乾／仙貝／伴手禮／無酒精飲料（優先修正 AI 對日文零食的誤判）
+      const food8Re = /(※|軽|軽減|8%|餅乾|仙貝|煎餅|蝦餅|米菓|薯條|薯片|洋芋片|洋芋|馬鈴薯|地瓜|巧克力|可可|糖果|軟糖|零食|點心|伴手禮|名產|土產|蛋糕|千層|布丁|泡芙|鬆餅|銅鑼燒|年輪|羊羹|大福|麻糬|團子|饅頭|蕨餅|最中|和菓子|洋菓子|燒菓子|炙り焼き|えび|蝦|蟹|干貝|帆立|魷魚|魚乾|昆布|海苔|起司|乳酪|奶油|牛奶|牛乳|抹茶|焙茶|綠茶|紅茶|麥茶|烏龍茶|咖啡|可爾必思|果汁|汽水|可樂|礦泉水|飲料|茶包|泡麵|拉麵|烏龍麵|蕎麥麵|咖哩|味噌|醬油|高湯|調味|明太子|水果|草莓|蘋果|哈密瓜|水蜜桃|葡萄|冰淇淋|雪糕|果凍|堅果|果乾|麵包|吐司|飯糰|便當|三明治|沙拉|壽司|火腿|香腸|カルビー|calbee|じゃがポックル|じゃがビー|ロイズ|royce|白い恋人|白色戀人|東京ばな奈|東京香蕉|ヨックモック|yoku moku|シュガーバター|ポッキー|pocky|キットカット|kitkat|アルフォート|ブラックサンダー|ハッピーターン|柿の種|せんべい|おかき|あられ|クッキー|ビスケット|サブレ|ラングドシャ|フィナンシェ|マドレーヌ|バームクーヘン|チーズケーキ|cheesecake|cake|cookie|chocolate|snack|chips|cracker|ケーキ|チョコ|グミ|キャンディ|キャラメル|ポテト|スナック|菓子|スイーツ|食品|お土産|土産|銘菓|チーズ|ミルク|バター|ストロベリー|メロン)/i;
+      if (food8Re.test(text)) return 8;
+
       if (Number(item?.taxRate) === 8) return 8;
       if (Number(item?.taxRate) === 10) return 10;
-      const text = `${item?.nameZh || ''} ${item?.nameOrig || ''}`.toLowerCase();
-      const general10Re = /(酒|啤酒|梅酒|清酒|燒酒|紅酒|威士忌|沙瓦|ハイボール|ビール|チューハイ|サワー|焼酎|ワイン|ウイスキー|塑膠袋|購物袋|レジ袋|袋|藥|薬|維他命|合利他命|眼藥水|貼布|止痛|感冒|面膜|化妝|口紅|洗面|乳液|精華|防曬|牙膏|牙刷|洗髮|護髮|沐浴|香氛|衣服|外套|褲|裙|鞋|襪|包包|雨傘|電器|耳機|充電器|玩具|公仔|文具|雜貨|毛巾|保溫瓶|10%|標準税率)/i;
-      if (general10Re.test(text)) return 10;
-      const food8Re = /(※|軽|軽減|8%|餅乾|洋芋片|巧克力|糖果|軟糖|零食|點心|伴手禮|蛋糕|布丁|麵包|吐司|飯糰|便當|三明治|沙拉|壽司|綠茶|紅茶|麥茶|烏龍茶|抹茶|咖啡|牛奶|優格|豆漿|果汁|汽水|可樂|礦泉水|飲料|泡麵|拉麵|烏龍麵|味噌|醬油|調味|昆布|海苔|水果|草莓|蘋果|冰淇淋|雪糕|起司|火腿|堅果|果乾|菓子|チョコ|グミ|クッキー|おにぎり|弁当|パン|お茶|コーヒー|牛乳|ドリンク|アイス|食品|スイーツ|キャラメル|せんべい|ポテト)/i;
-      if (food8Re.test(text)) return 8;
       return category === '超商雜貨' ? 8 : 10;
     }
 
@@ -1769,10 +1779,19 @@
         taxRate: inferItemTaxRate(it, category)
       }));
       const rates = new Set(normalizedItems.filter((it) => it.nameZh || it.nameOrig || Number(it.price) > 0).map((it) => it.taxRate));
-      if (aiTaxRate === 'mixed' || (rates.has(8) && rates.has(10))) {
+      if (rates.size > 0) {
+        if (rates.has(8) && rates.has(10)) {
+          return { taxRate: 'mixed', items: normalizedItems, reason: '偵測到同時包含 8% 食品與 10% 一般商品，已自動採混合稅率計算' };
+        }
+        if (rates.size === 1 && rates.has(8)) {
+          return { taxRate: 8, items: normalizedItems.map((it) => ({ ...it, taxRate: 8 })), reason: '偵測為食品／零食／飲料類，已自動套用 8% 輕減稅率' };
+        }
+        return { taxRate: 10, items: normalizedItems.map((it) => ({ ...it, taxRate: 10 })), reason: '偵測為一般商品（藥妝／服飾／雜貨等），已自動套用 10% 消費稅率' };
+      }
+      if (aiTaxRate === 'mixed') {
         return { taxRate: 'mixed', items: normalizedItems, reason: '偵測到同時包含 8% 食品與 10% 一般商品，已自動採混合稅率計算' };
       }
-      if (Number(aiTaxRate) === 8 || (rates.size === 1 && rates.has(8))) {
+      if (Number(aiTaxRate) === 8) {
         return { taxRate: 8, items: normalizedItems.map((it) => ({ ...it, taxRate: 8 })), reason: '偵測為食品／零食／飲料類，已自動套用 8% 輕減稅率' };
       }
       return { taxRate: 10, items: normalizedItems.map((it) => ({ ...it, taxRate: 10 })), reason: '偵測為一般商品（藥妝／服飾／雜貨等），已自動套用 10% 消費稅率' };
@@ -3034,10 +3053,9 @@
       const showItemTaxPill = document.getElementById('ed-tax-mode')?.value === 'new_refund' && document.getElementById('ed-tax-rate')?.value === 'mixed';
       document.getElementById('ed-items-list').innerHTML = edItems.map((it, i) => {
         const itRate = Number(it.taxRate) === 8 ? 8 : 10;
-        const ownerChips = frequentOwners.map((name) => {
-          const active = (it.owner || '自己').trim() === name;
-          return `<button type="button" onclick="selectEdItemOwner(${i}, '${esc(name)}')" class="tactile shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${active ? 'bg-sky-500 text-white' : 'btn-sec t-secondary'}">${esc(name)}</button>`;
-        }).join('');
+        const curOwner = (it.owner || frequentOwners[0] || '自己').trim() || '自己';
+        const ownerList = frequentOwners.includes(curOwner) ? frequentOwners : [curOwner, ...frequentOwners];
+        const ownerOpts = ownerList.map((name) => `<option value="${esc(name)}" ${curOwner === name ? 'selected' : ''}>${esc(name)}</option>`).join('');
         return `
         <div class="rounded-2xl sub-card p-3 space-y-2">
           <div class="flex items-center gap-2">
@@ -3057,10 +3075,9 @@
             </div>
             <div class="col-span-4 min-w-0">
               <label class="text-[10px] t-muted block mb-0.5 whitespace-nowrap">歸屬人</label>
-              <input type="text" value="${esc(it.owner || '自己')}" placeholder="自己" oninput="edItems[${i}].owner=this.value" class="w-full h-9 px-2.5 rounded-xl glass-input text-xs text-center" />
+              <select onchange="edItems[${i}].owner=this.value" class="w-full px-2 rounded-xl glass-input compact-select text-xs font-medium">${ownerOpts}</select>
             </div>
           </div>
-          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5">${ownerChips}</div>
         </div>
       `;
       }).join('');
@@ -3418,7 +3435,7 @@
 - category限選：藥妝購物、美食餐飲、服飾精品、交通移動、住宿飯店、景點門票、超商雜貨、其他消費。
 - paymentMethod限選：credit、cash、ic、mobile。
 - totalAmount填含稅總額純數字；taxFreeEligible填是否為日本可退稅購物(boolean)。
-- 日本稅率：零食飲料食品外帶(※/軽/8%)為8，藥妝服飾雜貨酒類袋子內用為10；整張皆食品填8、皆一般填10、混合填"mixed"，每項item標註taxRate(8或10)。
+- 日本稅率：凡食品、零食、餅乾、仙貝、蝦餅、薯條、蛋糕、巧克力、糖果、無酒精飲料、泡麵、調味料、機場/名產伴手禮食品（如薯條三兄弟/じゃがポックル、白色戀人、ROYCE、蝦仙貝等；注意「10袋入/袋入り」是食品包裝並非購物袋）均為8；酒類、單獨購買的購物袋(レジ袋/紙袋)、醫藥品、化妝品、服飾、雜貨、電器或餐廳內用為10。整張皆食品填8、皆一般填10、混合填"mixed"，每項item標註taxRate(8或10)。
 - items列出所有商品：繁中name、原文nameOrig、qty、price、taxRate。
 - 模糊欄位(storeName/date/totalAmount)放lowConfidenceFields。
 格式：{"countryCode":"JP","currency":"JPY","storeNameOriginal":"","storeNameZh":"","date":"YYYY-MM-DD","category":"藥妝購物","totalAmount":0,"paymentMethod":"credit","taxFreeEligible":false,"taxRate":10,"lowConfidenceFields":[],"items":[{"nameOrig":"","name":"","qty":1,"price":0,"taxRate":10}]}`;

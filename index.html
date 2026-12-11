@@ -7,9 +7,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="旅帳 AI" />
   <meta id="meta-theme-color" name="theme-color" content="#cfe9ff" />
-  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="512x512" href="" />
-  <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='50%25' stop-color='%23818cf8'/%3E%3Cstop offset='100%25' stop-color='%23f472b6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='30' fill='url(%23g)'/%3E%3Cpath d='M92 78v-7L68 56V37a4 4 0 0 0-8 0v19L36 71v7l24-7.5V89l-7 5v5l11-3 11 3v-5l-7-5V70.5L92 78z' fill='%23fff'/%3E%3C/svg%3E" />
-  <link id="pwa-manifest-link" rel="manifest" href="" />
   <title>旅帳 AI · 全球旅遊 AI 收據記帳</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -206,7 +203,8 @@
       border-color: var(--accent-blue);
       box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
     }
-    .glass-input option {
+    .glass-input option,
+    select option {
       background-color: var(--select-opt-bg);
       color: var(--select-opt-fg);
     }
@@ -220,11 +218,10 @@
       box-sizing: border-box;
     }
     select.glass-input.compact-select {
-      -webkit-appearance: none;
-      appearance: none;
       height: 36px;
       min-height: 36px;
-      padding: 0 22px;
+      padding-left: 8px;
+      padding-right: 22px;
       text-align: center;
       text-align-last: center;
     }
@@ -504,12 +501,6 @@
     </header>
 
     <main class="max-w-lg mx-auto px-4 pt-1 space-y-3.5">
-      <!-- Offline Connection Banner -->
-      <div id="offline-mode-banner" class="hidden glass-card rounded-3xl p-3 flex items-center gap-2.5 text-xs">
-        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
-        <p class="t-secondary leading-snug"><strong class="t-primary">✈️ 目前為離線狀態</strong>：仍可瀏覽已存收據與使用「⚡ 離線快拍」暫存照片，連線後再一鍵 AI 辨識。</p>
-      </div>
-
       <!-- Offline Queue Banner -->
       <div id="offline-queue-banner" class="hidden glass-card rounded-3xl p-3.5">
         <div class="flex items-center justify-between gap-2">
@@ -555,7 +546,10 @@
               <p class="text-xs t-secondary font-medium">最終實付台幣總計（含刷卡手續費）</p>
               <p id="ov-bill-twd" class="text-4xl font-extrabold tracking-tight num mt-1 t-primary">NT$0</p>
             </div>
-            <span id="ov-receipt-count" class="text-[11px] px-2.5 py-1 rounded-full sub-card font-semibold num shrink-0">0 筆</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openFxCalcSheet()" class="tactile text-[11px] px-2.5 py-1 rounded-full sub-card t-blue font-bold">💱 匯率快算</button>
+              <span id="ov-receipt-count" class="text-[11px] px-2.5 py-1 rounded-full sub-card font-semibold num">0 筆</span>
+            </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5">
@@ -594,12 +588,12 @@
           </div>
         </div>
 
-        <!-- Collapsible Card 0: Scoped Trip Receipts & Purchased Items -->
-        <div class="glass-card rounded-3xl p-4 sm:p-5">
+        <!-- Collapsible Card 0: Scoped Trip Receipts -->
+        <div id="ov-receipts-card" class="glass-card rounded-3xl p-4 sm:p-5">
           <div onclick="toggleAcc('ov-receipts')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
             <div class="min-w-0">
               <h2 id="ov-receipts-title" class="text-sm font-bold t-primary truncate">🧾 消費收據明細</h2>
-              <p id="ov-receipts-summary" class="text-[11px] t-secondary mt-0.5 num truncate">尚無消費收據紀錄</p>
+              <p id="ov-receipts-summary" class="text-[11px] t-secondary mt-0.5 num truncate">尚無消費收據</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <button onclick="event.stopPropagation(); switchTab('details')" class="tactile text-[11px] t-blue font-semibold px-2 py-1 rounded-lg">全部明細 →</button>
@@ -696,6 +690,8 @@
           <h1 class="text-[28px] font-extrabold tracking-tight leading-tight t-primary">消費明細</h1>
         </div>
 
+        <div id="detail-trip-switcher" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+
         <div class="glass-card rounded-2xl p-1 grid grid-cols-3 gap-1">
           <button id="seg-list" onclick="setDetailMode('list')" class="tactile py-1.5 rounded-xl text-xs font-bold sub-card">📋 列表</button>
           <button id="seg-gallery" onclick="setDetailMode('gallery')" class="tactile py-1.5 rounded-xl text-xs font-semibold t-secondary">🖼️ 照片牆</button>
@@ -705,7 +701,7 @@
         <div class="flex items-center gap-2">
           <div class="relative flex-1">
             <svg width="16" height="16" class="w-4 h-4 t-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
-            <input id="detail-search" type="text" placeholder="搜尋店名、商品關鍵字..." oninput="renderDetails()" class="w-full pl-10 pr-4 py-2.5 rounded-2xl glass-input text-sm" />
+            <input id="detail-search" type="text" placeholder="搜尋店名、商品或備註關鍵字..." oninput="renderDetails()" class="w-full pl-10 pr-4 py-2.5 rounded-2xl glass-input text-sm" />
           </div>
           <button id="detail-filter-toggle-btn" onclick="toggleAcc('detail-filters')" class="tactile shrink-0 px-3 py-2.5 rounded-2xl glass-card text-xs font-semibold flex items-center gap-1.5">
             <span>篩選</span>
@@ -744,17 +740,8 @@
           <h1 class="text-[28px] font-extrabold tracking-tight leading-tight t-primary">系統設定</h1>
         </div>
 
-        <!-- Gentle Periodic Backup Reminder -->
-        <div id="backup-reminder-banner" class="hidden glass-card rounded-3xl p-4 space-y-2.5 border border-amber-400/50">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <p class="text-xs font-bold t-amber">💾 建議定期備份你的旅遊帳本</p>
-              <p id="backup-reminder-desc" class="text-[11px] t-secondary mt-0.5 leading-relaxed">所有收據與照片皆保存在本機，建議存一份備份至 iCloud Drive 以防換機或誤刪。</p>
-            </div>
-            <button type="button" onclick="snoozeBackupReminder()" class="text-[11px] t-muted px-2 py-0.5 shrink-0">稍後</button>
-          </div>
-          <button type="button" onclick="exportJSON(true)" class="tactile w-full py-2.5 rounded-2xl bg-sky-500 text-white text-xs font-bold shadow-sm">立即完整備份 JSON（含照片）</button>
-        </div>
+        <!-- Periodic Backup Reminder Banner -->
+        <div id="backup-reminder-banner" class="hidden glass-card rounded-3xl p-4 border-amber-400/40 space-y-2.5"></div>
 
         <!-- 1. Credit Cards -->
         <div class="glass-card rounded-3xl p-4 sm:p-5">
@@ -795,21 +782,21 @@
           </div>
         </div>
 
-        <!-- 3. Frequent Proxy Owners -->
+        <!-- 3. Frequent Proxy Shopping Owners -->
         <div class="glass-card rounded-3xl p-4 sm:p-5">
           <div onclick="toggleAcc('set-owners')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
             <div class="min-w-0">
               <h2 class="text-sm font-bold t-primary">👥 代購常用親友名單</h2>
-              <p id="set-owners-summary" class="text-[11px] t-secondary mt-0.5 truncate">在品項明細可一鍵點選分帳對象</p>
+              <p id="set-owners-summary" class="text-[11px] t-secondary mt-0.5 truncate">預設 5 位對象・點擊展開自訂</p>
             </div>
             <svg id="chev-set-owners" width="16" height="16" class="acc-chevron w-4 h-4 t-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
           </div>
           <div id="acc-set-owners" class="acc-body">
             <div class="acc-inner pt-3.5 space-y-3">
               <div id="settings-owners-chips" class="flex flex-wrap gap-1.5"></div>
-              <div class="flex gap-2 pt-2 border-t b-glass">
-                <input id="custom-owner-input" type="text" maxlength="16" placeholder="輸入親友暱稱（例：媽媽、阿明）" class="flex-1 px-3 py-2 rounded-xl glass-input text-xs" onkeydown="if(event.key==='Enter'){event.preventDefault();addFrequentOwner();}" />
-                <button type="button" onclick="addFrequentOwner()" class="tactile px-4 py-2 rounded-xl bg-sky-500 text-white text-xs font-bold shrink-0">＋ 新增</button>
+              <div class="flex items-center gap-2 pt-2 border-t b-glass">
+                <input id="new-owner-input" type="text" maxlength="16" placeholder="輸入親友名稱（例：表姐、同事）" class="flex-1 min-w-0 px-3 py-2 rounded-xl glass-input text-xs" />
+                <button type="button" onclick="addFrequentOwner()" class="tactile shrink-0 px-3.5 py-2 rounded-xl bg-sky-500 text-white text-xs font-bold">＋ 新增</button>
               </div>
             </div>
           </div>
@@ -837,6 +824,7 @@
                 <button onclick="exportJSON(false)" class="tactile py-2.5 rounded-2xl btn-sec text-xs font-semibold">輕量備份 (僅文字)</button>
               </div>
               <button onclick="document.getElementById('json-import-input').click()" class="tactile w-full py-2.5 rounded-2xl btn-sec text-xs font-semibold">📂 還原 JSON 備份（自動還原照片）</button>
+              <button onclick="cleanupOrphanImages(true)" class="tactile w-full py-2.5 rounded-2xl btn-sec t-amber text-xs font-semibold">🧹 清理未引用孤兒照片（釋放空間）</button>
               <input id="json-import-input" type="file" accept="application/json,.json" class="hidden" onchange="importJSON(event)" />
             </div>
           </div>
@@ -929,6 +917,13 @@
             <p class="text-[11px] t-secondary">適用於販賣機、Suica 加值或無收據消費</p>
           </div>
         </button>
+        <button onclick="closeSheet('scan-action-sheet'); openFxCalcSheet()" class="tactile w-full p-3 rounded-2xl btn-sec flex items-center gap-3.5 text-left">
+          <span class="text-2xl">💱</span>
+          <div>
+            <p class="text-sm font-bold t-blue">即時匯率快算（不記帳試算）</p>
+            <p class="text-[11px] t-secondary">逛街購物前快速試算含手續費、回饋與退稅後台幣</p>
+          </div>
+        </button>
       </div>
     </div>
   </div>
@@ -966,11 +961,7 @@
           ⚠️ AI 偵測到部分欄位印刷較淡或反光，已以琥珀色框線標示，請快速核對。
         </div>
 
-        <!-- Duplicate Receipt Guard Warning -->
-        <div id="ed-dup-warning" class="hidden rounded-2xl p-3.5 text-xs bg-amber-500/15 border border-amber-500/45 t-amber space-y-1">
-          <p class="font-bold">⚠️ 偵測到疑似重複收據</p>
-          <p id="ed-dup-warning-desc" class="text-[11px] t-secondary leading-relaxed"></p>
-        </div>
+        <div id="ed-dup-banner" class="hidden rounded-2xl bg-amber-500/12 border border-amber-400/40 p-3 text-xs t-amber space-y-1"></div>
 
         <!-- Collapsible Photos -->
         <div class="sub-card rounded-2xl p-3.5">
@@ -1039,7 +1030,7 @@
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="text-[11px] t-secondary block mb-1">消費總金額（<span id="ed-cur-label">JPY</span>）</label>
-            <input id="ed-total" type="number" step="any" oninput="updateEditorLiveCalc()" class="w-full px-3 py-2 rounded-xl glass-input text-sm font-bold num" />
+            <input id="ed-total" type="number" step="any" oninput="updateEditorLiveCalc(); checkEditorDuplicateWarning()" class="w-full px-3 py-2 rounded-xl glass-input text-sm font-bold num" />
           </div>
           <div>
             <div class="flex items-center justify-between mb-1">
@@ -1115,14 +1106,24 @@
 
         <!-- Line Items -->
         <div class="space-y-2">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-1.5 flex-wrap">
             <label class="text-xs font-bold t-primary">商品明細與代購歸屬</label>
-            <div class="flex gap-1.5">
+            <div class="flex items-center gap-1.5">
+              <select id="ed-apply-all-owner" onchange="applyOwnerToAllItems(this.value); this.value=''" class="tactile text-[11px] px-2 py-1 rounded-lg btn-sec t-secondary font-semibold">
+                <option value="">全套用 ▾</option>
+              </select>
               <button type="button" onclick="sumItemsToTotal()" class="tactile text-[11px] px-2.5 py-1 rounded-lg btn-sec">加總品項</button>
               <button type="button" onclick="addEditorItemRow()" class="tactile text-[11px] px-2.5 py-1 rounded-lg btn-sec t-blue font-semibold">＋ 新增品項</button>
             </div>
           </div>
+          <p id="ed-items-mismatch-hint" class="hidden text-[10px] t-amber px-1 num"></p>
           <div id="ed-items-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Receipt Note -->
+        <div>
+          <label class="text-[11px] t-secondary block mb-1">備註筆記（選填）</label>
+          <input id="ed-note" type="text" placeholder="例：放藍色行李箱、幫同事代買已收現金..." class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
         </div>
 
         <!-- Live TWD Breakdown -->
@@ -1139,7 +1140,7 @@
       </div>
 
       <div class="px-5 pt-3 pb-2 border-t b-glass shrink-0">
-        <button id="ed-save-btn" onclick="saveReceiptFromEditor()" class="tactile w-full py-3.5 rounded-2xl bg-sky-500 text-white text-sm font-bold shadow-lg shadow-sky-500/30">儲存收據</button>
+        <button onclick="saveReceiptFromEditor()" class="tactile w-full py-3.5 rounded-2xl bg-sky-500 text-white text-sm font-bold shadow-lg shadow-sky-500/30">儲存收據</button>
       </div>
     </div>
   </div>
@@ -1207,7 +1208,53 @@
       </div>
       <div class="flex-1 overflow-y-auto px-5 pb-6 space-y-3">
         <p class="text-xs t-secondary">系統會依據每筆收據品項的「歸屬人」，自動按比例分攤當日匯率與海外刷卡手續費。</p>
+        <div id="split-summary-bar" class="hidden rounded-2xl sub-card p-3 flex items-center justify-between text-xs num"></div>
         <div id="split-people-list" class="space-y-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== QUICK FX CALCULATOR SHEET ==================== -->
+  <div id="fx-sheet" class="sheet-backdrop" onclick="if(event.target===this) closeSheet('fx-sheet')">
+    <div class="sheet-panel">
+      <div class="sheet-grabber pt-3 pb-2 px-5 shrink-0">
+        <div class="w-10 h-1.5 rounded-full bg-current opacity-25 mx-auto mb-3 cursor-grab"></div>
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold t-primary">💱 逛街即時匯率快算</h3>
+          <button onclick="closeSheet('fx-sheet')" class="text-xs t-secondary px-2 py-1">關閉</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 pb-6 space-y-3.5">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] t-secondary block mb-1">幣別國家</label>
+            <select id="fx-country" onchange="runFxQuickCalc()" class="w-full px-3 rounded-xl glass-input text-xs"></select>
+          </div>
+          <div>
+            <label class="text-[11px] t-secondary block mb-1">商品標價（原幣）</label>
+            <input id="fx-amount" type="number" step="any" value="10000" oninput="runFxQuickCalc()" class="w-full h-[44px] px-3 rounded-xl glass-input text-sm font-bold num" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] t-secondary block mb-1">退稅試算</label>
+            <select id="fx-tax-mode" onchange="runFxQuickCalc()" class="w-full px-3 rounded-xl glass-input text-xs">
+              <option value="0">無退稅（含稅價）</option>
+              <option value="10">退 10% 消費稅</option>
+              <option value="8">退 8% 食品稅</option>
+            </select>
+          </div>
+          <div class="rounded-xl sub-card px-3 py-2 flex flex-col justify-center">
+            <span class="text-[10px] t-muted">參考匯率</span>
+            <span id="fx-rate-info" class="text-xs font-bold num t-primary">1 JPY = 0.212 TWD</span>
+          </div>
+        </div>
+        <div class="rounded-2xl sub-card p-4 space-y-2 text-xs num">
+          <div class="flex justify-between"><span class="t-secondary">直接換算台幣</span><span id="fx-base-twd" class="font-bold t-primary">NT$0</span></div>
+          <div class="flex justify-between"><span class="t-secondary" id="fx-card-sub">刷卡實付（含手續費）</span><span id="fx-card-twd" class="font-bold t-amber">NT$0</span></div>
+          <div class="flex justify-between pt-2 border-t b-glass text-sm font-extrabold"><span class="t-green" id="fx-net-sub">扣回饋／退稅淨額</span><span id="fx-net-twd" class="t-green">NT$0</span></div>
+        </div>
+        <button type="button" onclick="transferFxCalcToEditor()" class="tactile w-full py-3 rounded-2xl bg-sky-500 text-white text-xs font-bold">✏️ 帶入此金額新增記帳收據</button>
       </div>
     </div>
   </div>
@@ -1437,9 +1484,9 @@
         <button onclick="closeLightbox()" class="px-3 py-1.5 rounded-full bg-white/15 text-xs font-bold">✕</button>
       </div>
     </div>
-    <div id="lb-stage" class="flex-1 flex items-center justify-center overflow-auto p-4 relative">
+    <div id="lb-stage" class="flex-1 flex items-center justify-center overflow-auto p-4 relative select-none">
       <button onclick="navLightbox(-1)" class="absolute left-3 z-10 w-10 h-10 rounded-full bg-white/15 text-white text-lg flex items-center justify-center">‹</button>
-      <img id="lb-img" src="" alt="照片預覽" class="max-h-full max-w-full object-contain rounded-xl transition-transform duration-300" />
+      <img id="lb-img" src="" alt="照片預覽" ondblclick="toggleLightboxZoom()" class="max-h-full max-w-full object-contain rounded-xl transition-transform duration-300" />
       <button onclick="navLightbox(1)" class="absolute right-3 z-10 w-10 h-10 rounded-full bg-white/15 text-white text-lg flex items-center justify-center">›</button>
     </div>
     <p id="lb-caption" class="text-center text-xs text-white/75 pb-6 px-4"></p>
@@ -1460,16 +1507,15 @@
       RECEIPTS: 'tl_v6_receipts',
       CARDS: 'tl_v6_cards',
       COUNTRIES: 'tl_v6_countries',
+      OWNERS: 'tl_v6_owners',
+      SETTLED: 'tl_v6_settled',
+      BACKUP_META: 'tl_v6_backup_meta',
       THEME: 'travel_ledger_theme_v4',
       FX_CACHE: 'tl_v6_fx',
       API_KEY: 'tl_v6_apikey',
       PROXY_URL: 'tl_v6_proxy_url',
-      OWNERS: 'tl_v6_owners',
-      BACKUP_META: 'tl_v6_backup_meta',
       ACC: 'tl_v6_acc'
     };
-
-    const DEFAULT_OWNERS = ['自己', '媽媽', '爸爸', '妹妹', '朋友'];
 
     const DEFAULT_COUNTRIES = [
       { code: 'JP', name: '日本', currency: 'JPY', fallbackRate: 0.212 },
@@ -1494,7 +1540,9 @@
       'c_fubon_j', 'c_ubot_jihe', 'c_esun_kuma', 'c_cathay_cube',
       'c_taishin_fly', 'c_dbs_eco', 'c_sinopac_dual', 'c_ctbc_lp', 'c_hncb_sny'
     ];
+    const DEFAULT_OWNERS = ['自己', '媽媽', '爸爸', '妹妹', '朋友'];
 
+    // 8 Light Luminous Multi-Color Presets + 4 Dark Aurora Presets
     const LIGHT_GRADIENT_PRESETS = [
       { name: '琉璃粉彩極光', colors: ['#cfe9ff', '#ffd1e8', '#e2d4ff', '#c2f7e4', '#ffebb8'], style: 'mesh', angle: 135 },
       { name: '京都櫻花晴空', colors: ['#ffd6e7', '#ffe8f0', '#cfe8ff', '#e4d9ff', '#fff0cc'], style: 'mesh', angle: 145 },
@@ -1562,12 +1610,12 @@
     let receipts = [];
     let cards = [];
     let countries = [];
+    let frequentOwners = [...DEFAULT_OWNERS];
+    let settledOwners = {};
+    let backupMeta = { lastBackupAt: 0, sinceCount: 0, snoozedUntil: 0 };
     let fxCache = {};
     let customApiKey = '';
     let customProxyUrl = '';
-    let frequentOwners = [...DEFAULT_OWNERS];
-    let backupMeta = { lastBackupAt: 0, sinceCount: 0, snoozedUntil: 0 };
-    let dupConfirmBypass = false;
     let theme = JSON.parse(JSON.stringify(DEFAULT_THEME));
     let brightnessBaseColors = null;
     let accState = { ...DEFAULT_ACC_STATE };
@@ -1578,9 +1626,10 @@
     let detailQuickFilter = 'all';
     let detailCountryFilter = 'all';
     let detailCatFilter = 'all';
+    let ovReceiptsExpanded = false;
     let ovCardsExpanded = false;
     let ovCatsExpanded = false;
-    let ovReceiptsExpanded = false;
+
     let editingReceiptId = null;
     let edReceiptImgData = null;
     let edItemPhotos = [];
@@ -1593,6 +1642,7 @@
     let offlineQueue = [];
     let undoTimer = null;
     let undoPayload = null;
+    let undoCleanupFn = null;
     let lbImages = [];
     let lbIndex = 0;
     let lbZoomed = false;
@@ -1782,14 +1832,12 @@
     // ==================== AUTO TAX RATE DETECTION (8% FOOD vs 10% GENERAL) ====================
     function inferItemTaxRate(item, category = '') {
       const text = `${item?.nameZh || ''} ${item?.nameOrig || ''}`.toLowerCase();
-      // 明確 10% 非食品／酒類／付費購物袋（避免誤判「10袋入／袋入り」等零食包裝）
-      const general10Re = /(啤酒|梅酒|清酒|燒酒|紅酒|白酒|氣泡酒|威士忌|沙瓦|調酒|果實酒|日本酒|生啤|ハイボール|ビール|チューハイ|サワー|焼酎|ワイン|ウイスキー|シャンパン|アルコール|塑膠袋|購物袋|提袋|手提袋|環保袋|紙袋|レジ袋|ショッパー|マイバッグ|買物袋|有料袋|ビニール袋|醫藥|維他命|合利他命|眼藥水|貼布|止痛藥|感冒藥|胃藥|整腸|軟膏|藥膏|医薬品|面膜|化妝品|化妝水|口紅|唇膏|腮紅|眼影|粉底|洗面乳|乳液|精華液|防曬|卸妝|牙膏|牙刷|洗髮|護髮|沐浴|香氛|香水|衣服|上衣|外套|長褲|短褲|裙子|鞋子|襪子|包包|背包|雨傘|電器|耳機|充電器|玩具|公仔|文具|雜貨|毛巾|保溫瓶|10%|標準税率)/i;
+      // 10%: alcohol, paid shopping bags (not "10袋入" snack packs!), medicine, cosmetics, clothing, general goods
+      const general10Re = /(酒|啤酒|梅酒|清酒|燒酒|紅酒|威士忌|沙瓦|ハイボール|ビール|チューハイ|サワー|焼酎|ワイン|ウイスキー|塑膠袋|購物袋|手提袋|環保袋|レジ袋|ショッピングバッグ|マイバッグ|紙袋|藥|薬|維他命|合利他命|眼藥水|貼布|止痛|感冒|面膜|化妝|口紅|洗面|乳液|精華|防曬|牙膏|牙刷|洗髮|護髮|沐浴|香氛|衣服|外套|褲|裙|鞋|襪|包包|雨傘|電器|耳機|充電器|玩具|公仔|文具|雜貨|毛巾|保溫瓶|10%|標準税率)/i;
       if (general10Re.test(text)) return 10;
-
-      // 明確 8% 食品／零食／餅乾／仙貝／伴手禮／無酒精飲料（優先修正 AI 對日文零食的誤判）
-      const food8Re = /(※|軽|軽減|8%|餅乾|仙貝|煎餅|蝦餅|米菓|薯條|薯片|洋芋片|洋芋|馬鈴薯|地瓜|巧克力|可可|糖果|軟糖|零食|點心|伴手禮|名產|土產|蛋糕|千層|布丁|泡芙|鬆餅|銅鑼燒|年輪|羊羹|大福|麻糬|團子|饅頭|蕨餅|最中|和菓子|洋菓子|燒菓子|炙り焼き|えび|蝦|蟹|干貝|帆立|魷魚|魚乾|昆布|海苔|起司|乳酪|奶油|牛奶|牛乳|抹茶|焙茶|綠茶|紅茶|麥茶|烏龍茶|咖啡|可爾必思|果汁|汽水|可樂|礦泉水|飲料|茶包|泡麵|拉麵|烏龍麵|蕎麥麵|咖哩|味噌|醬油|高湯|調味|明太子|水果|草莓|蘋果|哈密瓜|水蜜桃|葡萄|冰淇淋|雪糕|果凍|堅果|果乾|麵包|吐司|飯糰|便當|三明治|沙拉|壽司|火腿|香腸|カルビー|calbee|じゃがポックル|じゃがビー|ロイズ|royce|白い恋人|白色戀人|東京ばな奈|東京香蕉|ヨックモック|yoku moku|シュガーバター|ポッキー|pocky|キットカット|kitkat|アルフォート|ブラックサンダー|ハッピーターン|柿の種|せんべい|おかき|あられ|クッキー|ビスケット|サブレ|ラングドシャ|フィナンシェ|マドレーヌ|バームクーヘン|チーズケーキ|cheesecake|cake|cookie|chocolate|snack|chips|cracker|ケーキ|チョコ|グミ|キャンディ|キャラメル|ポテト|スナック|菓子|スイーツ|食品|お土産|土産|銘菓|チーズ|ミルク|バター|ストロベリー|メロン)/i;
+      // 8%: reduced tax rate food, snacks, biscuits, senbei, Jaga Pokkuru, sweets, non-alcoholic drinks, takeout groceries
+      const food8Re = /(※|軽|軽減|8%|餅乾|仙貝|蝦餅|薯條|洋芋片|巧克力|糖果|軟糖|零食|點心|伴手禮|蛋糕|布丁|麵包|吐司|飯糰|便當|三明治|沙拉|壽司|綠茶|紅茶|麥茶|烏龍茶|抹茶|咖啡|牛奶|優格|豆漿|果汁|汽水|可樂|礦泉水|飲料|泡麵|拉麵|烏龍麵|味噌|醬油|調味|昆布|海苔|水果|草莓|蘋果|冰淇淋|雪糕|起司|火腿|堅果|果乾|菓子|せんべい|えび|炙り焼き|じゃがポックル|カルビー|calbee|royce|ロイズ|チョコ|グミ|クッキー|おにぎり|弁当|パン|お茶|コーヒー|牛乳|ドリンク|アイス|食品|スイーツ|キャラメル|ポテト|チーズケーキ)/i;
       if (food8Re.test(text)) return 8;
-
       if (Number(item?.taxRate) === 8) return 8;
       if (Number(item?.taxRate) === 10) return 10;
       return category === '超商雜貨' ? 8 : 10;
@@ -1800,21 +1848,16 @@
         ...it,
         taxRate: inferItemTaxRate(it, category)
       }));
-      const rates = new Set(normalizedItems.filter((it) => it.nameZh || it.nameOrig || Number(it.price) > 0).map((it) => it.taxRate));
-      if (rates.size > 0) {
-        if (rates.has(8) && rates.has(10)) {
-          return { taxRate: 'mixed', items: normalizedItems, reason: '偵測到同時包含 8% 食品與 10% 一般商品，已自動採混合稅率計算' };
-        }
-        if (rates.size === 1 && rates.has(8)) {
-          return { taxRate: 8, items: normalizedItems.map((it) => ({ ...it, taxRate: 8 })), reason: '偵測為食品／零食／飲料類，已自動套用 8% 輕減稅率' };
-        }
-        return { taxRate: 10, items: normalizedItems.map((it) => ({ ...it, taxRate: 10 })), reason: '偵測為一般商品（藥妝／服飾／雜貨等），已自動套用 10% 消費稅率' };
-      }
-      if (aiTaxRate === 'mixed') {
+      const activeItems = normalizedItems.filter((it) => it.nameZh || it.nameOrig || Number(it.price) > 0);
+      const rates = new Set(activeItems.map((it) => it.taxRate));
+      if (rates.has(8) && rates.has(10)) {
         return { taxRate: 'mixed', items: normalizedItems, reason: '偵測到同時包含 8% 食品與 10% 一般商品，已自動採混合稅率計算' };
       }
-      if (Number(aiTaxRate) === 8) {
+      if ((rates.size === 1 && rates.has(8)) || (rates.size === 0 && Number(aiTaxRate) === 8)) {
         return { taxRate: 8, items: normalizedItems.map((it) => ({ ...it, taxRate: 8 })), reason: '偵測為食品／零食／飲料類，已自動套用 8% 輕減稅率' };
+      }
+      if (rates.size === 0 && aiTaxRate === 'mixed') {
+        return { taxRate: 'mixed', items: normalizedItems, reason: '偵測到同時包含 8% 食品與 10% 一般商品，已自動採混合稅率計算' };
       }
       return { taxRate: 10, items: normalizedItems.map((it) => ({ ...it, taxRate: 10 })), reason: '偵測為一般商品（藥妝／服飾／雜貨等），已自動套用 10% 消費稅率' };
     }
@@ -1843,7 +1886,8 @@
       });
     }
 
-    function compressDataUrlForAI(dataUrl, maxSide = 960, quality = 0.68) {
+    // Create a lightweight high-readability copy solely for Gemini AI upload (keeps crisp 1280px original in IndexedDB)
+    function compressDataUrlForAI(dataUrl, maxSide = 800, quality = 0.65) {
       return new Promise((resolve) => {
         const img = new Image();
         img.onerror = () => resolve(dataUrl);
@@ -1880,7 +1924,7 @@
 
       for (const url of urls) {
         try {
-          const res = await fetchWithTimeout(url, { method: 'GET' }, 4000);
+          const res = await fetch(url);
           if (!res.ok) continue;
           const json = await res.json();
           const val = json?.[curLower]?.twd || json?.rates?.TWD;
@@ -1902,6 +1946,7 @@
       localStorage.setItem(LS_KEYS.CARDS, JSON.stringify(cards));
       localStorage.setItem(LS_KEYS.COUNTRIES, JSON.stringify(countries));
       localStorage.setItem(LS_KEYS.OWNERS, JSON.stringify(frequentOwners));
+      localStorage.setItem(LS_KEYS.SETTLED, JSON.stringify(settledOwners));
       localStorage.setItem(LS_KEYS.BACKUP_META, JSON.stringify(backupMeta));
     }
 
@@ -1916,6 +1961,15 @@
         }
         localStorage.setItem('tl_v6_legacy_cards_cleared', '1');
       }
+      try {
+        const savedOwners = JSON.parse(localStorage.getItem(LS_KEYS.OWNERS));
+        frequentOwners = (Array.isArray(savedOwners) && savedOwners.length) ? savedOwners : [...DEFAULT_OWNERS];
+      } catch { frequentOwners = [...DEFAULT_OWNERS]; }
+      try { settledOwners = JSON.parse(localStorage.getItem(LS_KEYS.SETTLED)) || {}; } catch { settledOwners = {}; }
+      try {
+        const savedBm = JSON.parse(localStorage.getItem(LS_KEYS.BACKUP_META));
+        if (savedBm && typeof savedBm === 'object') backupMeta = { lastBackupAt: 0, sinceCount: 0, snoozedUntil: 0, ...savedBm };
+      } catch {}
       try { trips = JSON.parse(localStorage.getItem(LS_KEYS.TRIPS)) || []; } catch { trips = []; }
       try { receipts = JSON.parse(localStorage.getItem(LS_KEYS.RECEIPTS)) || []; } catch { receipts = []; }
       try { fxCache = JSON.parse(localStorage.getItem(LS_KEYS.FX_CACHE)) || {}; } catch { fxCache = {}; }
@@ -1929,15 +1983,6 @@
         const savedAcc = JSON.parse(localStorage.getItem(LS_KEYS.ACC));
         if (savedAcc && typeof savedAcc === 'object') accState = { ...DEFAULT_ACC_STATE, ...savedAcc };
       } catch {}
-      try {
-        const savedOwners = JSON.parse(localStorage.getItem(LS_KEYS.OWNERS));
-        if (Array.isArray(savedOwners) && savedOwners.length) frequentOwners = savedOwners;
-      } catch {}
-      try {
-        const savedBackup = JSON.parse(localStorage.getItem(LS_KEYS.BACKUP_META));
-        if (savedBackup && typeof savedBackup === 'object') backupMeta = { ...backupMeta, ...savedBackup };
-      } catch {}
-
       customApiKey = (localStorage.getItem(LS_KEYS.API_KEY) || '').trim();
       customProxyUrl = (localStorage.getItem(LS_KEYS.PROXY_URL) || '').trim();
 
@@ -1947,88 +1992,12 @@
       applyTheme();
       initThemeSheetUI();
       initSwipeToDismiss();
+      initLightboxGestures();
       initScrollCollapse();
       applyAllAccStates();
       renderAll();
       updateIDBStats();
       renderBackupReminder();
-    }
-
-    // ==================== PWA APP ICON (PNG) & OFFLINE INDICATOR ====================
-    function initPwaIconAndOffline() {
-      try {
-        const c = document.createElement('canvas');
-        c.width = 512;
-        c.height = 512;
-        const ctx = c.getContext('2d');
-        const grad = ctx.createLinearGradient(0, 0, 512, 512);
-        grad.addColorStop(0, '#38bdf8');
-        grad.addColorStop(0.5, '#6366f1');
-        grad.addColorStop(1, '#ec4899');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 512, 512);
-
-        const glow = ctx.createRadialGradient(160, 140, 20, 256, 256, 320);
-        glow.addColorStop(0, 'rgba(255,255,255,0.34)');
-        glow.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = glow;
-        ctx.fillRect(0, 0, 512, 512);
-
-        ctx.save();
-        ctx.translate(256, 256);
-        ctx.fillStyle = '#ffffff';
-        ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
-        ctx.shadowBlur = 24;
-        ctx.shadowOffsetY = 10;
-        ctx.beginPath();
-        ctx.moveTo(0, -138);
-        ctx.quadraticCurveTo(22, -138, 22, -110);
-        ctx.lineTo(22, -34);
-        ctx.lineTo(136, 34);
-        ctx.lineTo(136, 68);
-        ctx.lineTo(22, 34);
-        ctx.lineTo(22, 98);
-        ctx.lineTo(62, 126);
-        ctx.lineTo(62, 150);
-        ctx.lineTo(0, 132);
-        ctx.lineTo(-62, 150);
-        ctx.lineTo(-62, 126);
-        ctx.lineTo(-22, 98);
-        ctx.lineTo(-22, 34);
-        ctx.lineTo(-136, 68);
-        ctx.lineTo(-136, 34);
-        ctx.lineTo(-22, -34);
-        ctx.lineTo(-22, -110);
-        ctx.quadraticCurveTo(-22, -138, 0, -138);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-
-        const pngUrl = c.toDataURL('image/png');
-        const touchLink = document.getElementById('apple-touch-icon-link');
-        if (touchLink) touchLink.href = pngUrl;
-
-        const manifestObj = {
-          name: '旅帳 AI · 全球旅遊收據記帳',
-          short_name: '旅帳 AI',
-          start_url: '.',
-          display: 'standalone',
-          background_color: '#cfe9ff',
-          theme_color: '#cfe9ff',
-          icons: [{ src: pngUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
-        };
-        const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-        const manLink = document.getElementById('pwa-manifest-link');
-        if (manLink) manLink.href = URL.createObjectURL(blob);
-      } catch {}
-
-      const syncOnlineStatus = () => {
-        const banner = document.getElementById('offline-mode-banner');
-        if (banner) banner.classList.toggle('hidden', navigator.onLine !== false);
-      };
-      window.addEventListener('online', () => { syncOnlineStatus(); showToast('📶 網路已恢復連線'); });
-      window.addEventListener('offline', () => { syncOnlineStatus(); showToast('✈️ 已切換為離線模式，可使用離線快拍'); });
-      syncOnlineStatus();
     }
 
     // ==================== ACCORDION ENGINE ====================
@@ -2042,6 +2011,68 @@
     }
     function toggleAcc(key, persist = true) { setAccOpen(key, !accState[key], persist); }
     function applyAllAccStates() { Object.entries(accState).forEach(([k, v]) => setAccOpen(k, Boolean(v), false)); }
+
+    // ==================== PWA ICON & OFFLINE STATUS ====================
+    function initPwaIconAndOffline() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 512, 512);
+        grad.addColorStop(0, '#38bdf8');
+        grad.addColorStop(0.5, '#6366f1');
+        grad.addColorStop(1, '#ec4899');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(76, 76, 360, 360, 84);
+        else ctx.rect(76, 76, 360, 360);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 176px -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('旅', 256, 266);
+
+        const pngUrl = canvas.toDataURL('image/png');
+        const ensureLink = (rel, sizes) => {
+          let el = document.querySelector(`link[rel="${rel}"]`);
+          if (!el) {
+            el = document.createElement('link');
+            el.rel = rel;
+            if (sizes) el.sizes = sizes;
+            document.head.appendChild(el);
+          }
+          el.href = pngUrl;
+        };
+        ensureLink('apple-touch-icon', '512x512');
+        ensureLink('icon', '512x512');
+
+        const manifest = {
+          name: '旅帳 AI · 全球旅遊 AI 收據記帳',
+          short_name: '旅帳 AI',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#cfe9ff',
+          theme_color: '#cfe9ff',
+          icons: [{ src: pngUrl, sizes: '512x512', type: 'image/png' }]
+        };
+        const mLink = document.createElement('link');
+        mLink.rel = 'manifest';
+        mLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
+        document.head.appendChild(mLink);
+      } catch {}
+
+      window.addEventListener('offline', () => showToast('📡 目前處於離線模式，可使用「離線快拍」暫存收據'));
+      window.addEventListener('online', () => {
+        showToast('🌐 網路已恢復連線');
+        if (offlineQueue.length > 0) renderQueueBanner();
+      });
+    }
 
     // ==================== MULTI-COLOR LUMINOUS AURORA ENGINE ====================
     const ORB_LAYOUTS = [
@@ -2348,7 +2379,6 @@
     }
 
     function renderTripSwitcher() {
-      const bar = document.getElementById('trip-switcher-bar');
       const uncatCount = receipts.filter((r) => !r.tripId).length;
       const globeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
       const pills = [
@@ -2356,9 +2386,14 @@
         ...trips.map((t) => ({ id: t.id, html: `${renderCountryBadge(t.countryCode)}<span>${esc(t.name)}</span>` })),
         ...(uncatCount ? [{ id: 'uncat', html: `<span>未歸類 (${uncatCount})</span>` }] : [])
       ];
-      bar.innerHTML = pills.map((p) => `
+      const pillsHtml = pills.map((p) => `
         <button onclick="selectedTripId='${p.id}'; renderAll()" class="tactile shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 ${selectedTripId === p.id ? 'bg-sky-500 text-white shadow-sm' : 'pill-item'}">${p.html}</button>
       `).join('');
+
+      const bar = document.getElementById('trip-switcher-bar');
+      if (bar) bar.innerHTML = pillsHtml;
+      const detailBar = document.getElementById('detail-trip-switcher');
+      if (detailBar) detailBar.innerHTML = pillsHtml;
 
       const activeT = trips.find((t) => t.id === selectedTripId);
       document.getElementById('header-trip-sub').textContent = activeT ? activeT.name : (selectedTripId === 'uncat' ? '未歸類收據' : '全部旅程');
@@ -2414,86 +2449,6 @@
       } else {
         bBox.classList.add('hidden');
         document.getElementById('ov-budget-sub').textContent = activeTrip ? '未設定預算' : '全部旅程統計';
-      }
-
-      // Receipts & Purchased Items inside Overview
-      const sortedList = [...list].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-      const totalItemCount = sortedList.reduce((sum, r) => sum + (Array.isArray(r.items) ? r.items.length : 0), 0);
-      const ovRcptTitle = document.getElementById('ov-receipts-title');
-      if (ovRcptTitle) {
-        ovRcptTitle.textContent = activeTrip
-          ? `🧾 ${activeTrip.name} · 消費收據`
-          : (selectedTripId === 'uncat' ? '🧾 未歸類消費收據' : '🧾 消費收據明細');
-      }
-      const ovRcptSummary = document.getElementById('ov-receipts-summary');
-      if (ovRcptSummary) {
-        ovRcptSummary.textContent = sortedList.length
-          ? `共 ${sortedList.length} 筆收據${totalItemCount ? `・${totalItemCount} 項商品` : ''}・點擊收據可檢視或編輯`
-          : '尚無消費收據紀錄';
-      }
-      const visibleReceipts = ovReceiptsExpanded ? sortedList : sortedList.slice(0, 5);
-      const rcptHtml = visibleReceipts.map((r) => {
-        const f = calcReceiptFinancials(r);
-        const m = getCategoryMeta(r.category);
-        const pCount = (r.receiptImgId ? 1 : 0) + (r.itemImgIds?.length || 0);
-        const items = (r.items || []).filter((it) => it.nameZh || it.nameOrig || Number(it.price) > 0);
-        const shownItems = items.slice(0, 5);
-        const extraItemCnt = Math.max(0, items.length - shownItems.length);
-        const itemsBlock = shownItems.length ? `
-          <div class="pt-2 mt-2 border-t b-glass space-y-1">
-            ${shownItems.map((it) => {
-              const qty = Math.max(1, Number(it.qty) || 1);
-              const ownerTag = it.owner && it.owner !== '自己'
-                ? `<span class="text-[9px] px-1.5 py-0.5 rounded-md btn-sec t-blue font-semibold shrink-0">${esc(it.owner)}</span>`
-                : '';
-              return `
-                <div class="flex items-center justify-between gap-2 text-[11px]">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="t-muted shrink-0">•</span>
-                    <span class="truncate t-secondary">${esc(it.nameZh || it.nameOrig)}</span>
-                    ${qty > 1 ? `<span class="text-[10px] t-muted num shrink-0">×${qty}</span>` : ''}
-                    ${ownerTag}
-                  </div>
-                  <span class="text-[11px] font-semibold t-primary num shrink-0">${esc(r.currency)} ${fmtNum(it.price)}</span>
-                </div>
-              `;
-            }).join('')}
-            ${extraItemCnt > 0 ? `<p class="text-[10px] t-muted text-right pt-0.5">＋ 其餘 ${extraItemCnt} 項商品（點擊查看全部）</p>` : ''}
-          </div>
-        ` : '';
-        return `
-          <div onclick="openReceiptEditor('${r.id}')" class="tactile rounded-2xl sub-card p-3.5 cursor-pointer">
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl btn-sec flex items-center justify-center text-base shrink-0">${m.icon}</div>
-                <div class="min-w-0">
-                  <p class="text-xs font-bold truncate flex items-center gap-1.5 t-primary">${renderCountryBadge(r.countryCode)}<span class="truncate">${esc(r.storeNameZh)}</span></p>
-                  <div class="flex items-center gap-1.5 mt-0.5 flex-wrap text-[10px] t-secondary num">
-                    <span>${r.date}</span>
-                    <span>·</span>
-                    <span>${esc(r.paymentMethod)}</span>
-                    ${pCount ? `<span>· 📷 ${pCount}</span>` : ''}
-                    ${r.taxMode === 'new_refund' ? `<span class="t-green font-bold">· 🛂 退稅 NT$${fmtNum(f.taxRefundTwd)}</span>` : ''}
-                  </div>
-                </div>
-              </div>
-              <div class="text-right shrink-0 num">
-                <p class="text-xs font-extrabold t-primary">NT$${fmtNum(f.billTwd)}</p>
-                <p class="text-[10px] t-secondary">${esc(r.currency)} ${fmtNum(r.totalAmount)}</p>
-              </div>
-            </div>
-            ${itemsBlock}
-          </div>
-        `;
-      }).join('');
-      const rcptToggleBtn = sortedList.length > 5
-        ? `<button onclick="ovReceiptsExpanded=!ovReceiptsExpanded; renderOverview()" class="tactile w-full py-2 rounded-xl btn-sec text-[11px] font-semibold t-blue">${ovReceiptsExpanded ? '收起收據 ⌃' : `展開全部 ${sortedList.length} 筆收據 ⌄`}</button>`
-        : '';
-      const ovRcptListEl = document.getElementById('ov-receipts-list');
-      if (ovRcptListEl) {
-        ovRcptListEl.innerHTML = sortedList.length
-          ? rcptHtml + rcptToggleBtn
-          : '<p class="text-xs t-muted text-center py-2">目前尚無消費收據，點擊下方相機按鈕即可快速記帳</p>';
       }
 
       // Cards
@@ -2570,6 +2525,91 @@
           </div>
         `;
       }).join('') : '<p class="text-xs t-muted text-center py-2">尚無消費</p>';
+
+      renderOverviewReceipts(list);
+    }
+
+    function renderOverviewReceipts(list) {
+      const titleEl = document.getElementById('ov-receipts-title');
+      const sumEl = document.getElementById('ov-receipts-summary');
+      const boxEl = document.getElementById('ov-receipts-list');
+      if (!titleEl || !sumEl || !boxEl) return;
+
+      const activeT = trips.find((t) => t.id === selectedTripId);
+      titleEl.textContent = activeT
+        ? `🧾 ${activeT.name} · 消費收據`
+        : (selectedTripId === 'uncat' ? '🧾 未歸類 · 消費收據' : '🧾 消費收據明細');
+
+      const sorted = [...list].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      if (!sorted.length) {
+        sumEl.textContent = '此旅程尚無消費收據';
+        boxEl.innerHTML = `
+          <div class="rounded-2xl sub-card p-4 text-center space-y-2">
+            <p class="text-xs t-muted">目前尚無任何收據紀錄</p>
+            <button onclick="openSheet('scan-action-sheet')" class="tactile px-3.5 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-bold">📷 立即掃描或新增一筆</button>
+          </div>
+        `;
+        return;
+      }
+
+      const totalItemsCount = sorted.reduce((s, r) => s + (Array.isArray(r.items) ? r.items.length : 0), 0);
+      sumEl.textContent = `共 ${sorted.length} 筆收據${totalItemsCount ? ` · ${totalItemsCount} 項商品` : ''}・點擊檢視或編輯`;
+
+      const visible = ovReceiptsExpanded ? sorted : sorted.slice(0, 5);
+      const cardsHtml = visible.map((r) => {
+        const f = calcReceiptFinancials(r);
+        const m = getCategoryMeta(r.category);
+        const items = Array.isArray(r.items) ? r.items.filter((it) => it.nameZh || it.nameOrig || Number(it.price) > 0) : [];
+        const itemsBlock = items.length ? `
+          <div class="mt-2 pt-2 border-t b-glass space-y-1">
+            ${items.map((it) => {
+              const title = esc(it.nameZh || it.nameOrig || '未命名品項');
+              const qty = Math.max(1, Number(it.qty) || 1);
+              const price = Number(it.price) || 0;
+              const owner = (it.owner || '自己').trim();
+              const ownerTag = owner && owner !== '自己'
+                ? `<span class="text-[10px] px-1.5 py-0.2 rounded bg-sky-500/15 t-blue font-semibold shrink-0">代購:${esc(owner)}</span>`
+                : '';
+              return `
+                <div class="flex items-center justify-between gap-2 text-[11px]">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="t-muted shrink-0">•</span>
+                    <span class="t-primary truncate">${title}</span>
+                    ${qty > 1 ? `<span class="text-[10px] t-muted num shrink-0">×${qty}</span>` : ''}
+                    ${ownerTag}
+                  </div>
+                  <span class="t-secondary num shrink-0">${esc(r.currency)} ${fmtNum(price)}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : '';
+
+        return `
+          <div onclick="openReceiptEditor('${r.id}')" class="tactile rounded-2xl sub-card p-3 cursor-pointer">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-8 h-8 rounded-xl btn-sec flex items-center justify-center text-sm shrink-0">${m.icon}</span>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold truncate flex items-center gap-1 t-primary">${renderCountryBadge(r.countryCode)}<span class="truncate">${esc(r.storeNameZh)}</span></p>
+                  <p class="text-[10px] t-secondary num truncate">${r.date} · ${esc(r.category)} · ${esc(r.paymentMethod)}${r.taxMode === 'new_refund' ? ` · <span class="t-green font-semibold">退稅 NT$${fmtNum(f.taxRefundTwd)}</span>` : ''}</p>
+                </div>
+              </div>
+              <div class="text-right shrink-0 num">
+                <p class="text-xs font-extrabold t-primary">NT$${fmtNum(f.billTwd)}</p>
+                <p class="text-[10px] t-secondary">${esc(r.currency)} ${fmtNum(r.totalAmount)}</p>
+              </div>
+            </div>
+            ${r.note ? `<p class="text-[10px] t-muted mt-1.5 truncate">📝 ${esc(r.note)}</p>` : ''}
+            ${itemsBlock}
+          </div>
+        `;
+      }).join('');
+
+      const toggleBtn = sorted.length > 5
+        ? `<button onclick="ovReceiptsExpanded=!ovReceiptsExpanded; renderOverview()" class="tactile w-full py-2 rounded-xl btn-sec text-[11px] font-semibold t-blue">${ovReceiptsExpanded ? '收起收據明細 ⌃' : `展開全部 ${sorted.length} 筆收據 ⌄`}</button>`
+        : '';
+      boxEl.innerHTML = cardsHtml + toggleBtn;
     }
 
     // ==================== RENDER TRIPS ====================
@@ -2680,7 +2720,7 @@
         })
       ].join('');
 
-      const cats = ['all', '藥妝購物', '美食餐飲', '服飾精品', '交通移動', '住宿飯店', '超商雜貨', '其他消費'];
+      const cats = ['all', '藥妝購物', '美食餐飲', '服飾精品', '交通移動', '住宿飯店', '景點門票', '超商雜貨', '其他消費'];
       document.getElementById('category-filter-pills').innerHTML = cats.map((cat) => `
         <button onclick="detailCatFilter='${cat}'; renderDetails()" class="tactile shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold ${detailCatFilter === cat ? 'bg-sky-500 text-white' : 'btn-sec'}">${cat === 'all' ? '全部分類' : cat}</button>
       `).join('');
@@ -2733,7 +2773,7 @@
         if (detailCountryFilter !== 'all' && r.countryCode !== detailCountryFilter) return false;
         if (detailCatFilter !== 'all' && r.category !== detailCatFilter) return false;
         if (kw) {
-          const hay = `${r.storeNameZh} ${r.storeNameOrig} ${(r.items || []).map((i) => `${i.nameZh} ${i.nameOrig}`).join(' ')}`.toLowerCase();
+          const hay = `${r.storeNameZh} ${r.storeNameOrig} ${r.note || ''} ${(r.items || []).map((i) => `${i.nameZh} ${i.nameOrig} ${i.owner || ''}`).join(' ')}`.toLowerCase();
           if (!hay.includes(kw)) return false;
         }
         return true;
@@ -2809,6 +2849,7 @@
                 ${hasLow ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 font-bold">⚠️ 待核對</span>' : ''}
                 <span class="text-[10px] t-muted truncate">${(r.items || []).slice(0, 2).map((i) => esc(i.nameZh || i.nameOrig)).join('、')}${(r.items || []).length > 2 ? ` ＋其餘 ${(r.items || []).length - 2} 項` : ''}</span>
               </div>
+              ${r.note ? `<p class="text-[10px] t-muted mt-1 truncate">📝 ${esc(r.note)}</p>` : ''}
             </div>
           </div>
         `;
@@ -2840,54 +2881,12 @@
       });
     }
 
-    // ==================== RECEIPT EDITOR & DUPLICATE GUARD ====================
-    function resetDuplicateConfirmState() {
-      dupConfirmBypass = false;
-      const warn = document.getElementById('ed-dup-warning');
-      if (warn) warn.classList.add('hidden');
-      const btn = document.getElementById('ed-save-btn');
-      if (btn) {
-        btn.textContent = '儲存收據';
-        btn.className = 'tactile w-full py-3.5 rounded-2xl bg-sky-500 text-white text-sm font-bold shadow-lg shadow-sky-500/30';
-      }
-    }
-
-    function findDuplicateReceipt(dateStr, totalAmount, storeNameZh, excludeId = null) {
-      const amt = Number(totalAmount) || 0;
-      if (!dateStr || amt <= 0) return null;
-      const normStore = (storeNameZh || '').trim().toLowerCase();
-      return receipts.find((r) => {
-        if (excludeId && r.id === excludeId) return false;
-        if (r.date !== dateStr) return false;
-        if (Math.abs((Number(r.totalAmount) || 0) - amt) > 0.01) return false;
-        if (!normStore) return true;
-        const rStore = (r.storeNameZh || '').trim().toLowerCase();
-        return !rStore || rStore === normStore || rStore.includes(normStore) || normStore.includes(rStore);
-      }) || null;
-    }
-
-    function checkEditorDuplicateWarning() {
-      const dateStr = document.getElementById('ed-date')?.value || '';
-      const amt = Number(document.getElementById('ed-total')?.value) || 0;
-      const store = document.getElementById('ed-store-zh')?.value || '';
-      const dup = findDuplicateReceipt(dateStr, amt, store, editingReceiptId);
-      const warn = document.getElementById('ed-dup-warning');
-      const desc = document.getElementById('ed-dup-warning-desc');
-      if (!warn || !desc) return null;
-      if (dup) {
-        desc.textContent = `您在 ${dup.date} 已有一筆「${dup.storeNameZh}」金額 ${dup.currency} ${fmtNum(dup.totalAmount)} 的紀錄，請確認是否重複記帳。`;
-        warn.classList.remove('hidden');
-      } else {
-        resetDuplicateConfirmState();
-      }
-      return dup;
-    }
-
+    // ==================== RECEIPT EDITOR ====================
     async function openReceiptEditor(existingId, aiPrefill = null, prefillImgData = null) {
       editingReceiptId = existingId;
       document.getElementById('editor-title').textContent = existingId ? '編輯收據明細' : (aiPrefill ? '✨ 確認 AI 辨識結果' : '手動新增消費');
       clearAiStatusBanner();
-      resetDuplicateConfirmState();
+      document.getElementById('ed-dup-banner')?.classList.add('hidden');
       document.getElementById('ed-trip').innerHTML = [
         '<option value="">（未歸類）</option>',
         ...trips.map((t) => `<option value="${t.id}">[${t.countryCode}] ${esc(t.name)}</option>`)
@@ -2896,6 +2895,14 @@
       document.getElementById('ed-card-id').innerHTML = cards.length
         ? cards.map((c) => `<option value="${c.id}">${esc(c.bank)} ${esc(c.name)} (費${c.feeRate}%/回饋${c.cashbackRate}%)</option>`).join('')
         : '<option value="">尚未新增信用卡（可點右上角 ＋ 新增卡片）</option>';
+
+      const applyAllSel = document.getElementById('ed-apply-all-owner');
+      if (applyAllSel) {
+        applyAllSel.innerHTML = [
+          '<option value="">全套用 ▾</option>',
+          ...frequentOwners.map((o) => `<option value="${esc(o)}">全給「${esc(o)}」</option>`)
+        ].join('');
+      }
 
       const defCard = cards.find((c) => c.isDefault) || cards[0];
       let data = existingId ? receipts.find((r) => r.id === existingId) : null;
@@ -2931,7 +2938,7 @@
           totalAmount: '', exchangeRate: getCountry(cCode).fallbackRate,
           paymentMethod: '信用卡', cardId: defCard?.id || '',
           feeRate: defCard?.feeRate ?? 1.5, cashbackRate: defCard?.cashbackRate ?? 0,
-          taxMode: 'none', taxRate: 10
+          taxMode: 'none', taxRate: 10, note: ''
         };
         edItems = [{ nameZh: '', nameOrig: '', qty: 1, price: '', owner: frequentOwners[0] || '自己', taxRate: 10 }];
       }
@@ -2950,6 +2957,7 @@
       document.getElementById('ed-cb-rate').value = data.cashbackRate ?? (defCard?.cashbackRate ?? 0);
       document.getElementById('ed-tax-mode').value = data.taxMode === 'new_refund' ? 'new_refund' : 'none';
       document.getElementById('ed-tax-rate').value = data.taxRate === 'mixed' ? 'mixed' : String(Number(data.taxRate) === 8 ? 8 : 10);
+      document.getElementById('ed-note').value = data.note || '';
       const taxHintEl = document.getElementById('ed-tax-auto-hint');
       if (taxHintEl) { taxHintEl.textContent = ''; taxHintEl.classList.add('hidden'); }
 
@@ -2971,14 +2979,14 @@
       toggleEditorCardSection();
       toggleEditorTaxSection();
       updateEditorLiveCalc();
+      checkEditorDuplicateWarning();
       document.getElementById('ed-delete-wrap').classList.toggle('hidden', !existingId);
 
       setAccOpen('ed-photos', Boolean(edReceiptImgData || edItemPhotos.length), false);
       setAccOpen('ed-tax', document.getElementById('ed-tax-mode').value !== 'none', false);
 
-      checkEditorDuplicateWarning();
       openSheet('editor-sheet');
-      if (!existingId) fetchEditorHistoricalRate(false);
+      if (!existingId && !aiPrefill) fetchEditorHistoricalRate(false);
     }
 
     function autoMatchEditorTrip() {
@@ -3011,11 +3019,7 @@
       showToast(`已建立並配對「${newT.name}」`);
     }
 
-    function onEditorDateChange() {
-      autoMatchEditorTrip();
-      fetchEditorHistoricalRate(false);
-      checkEditorDuplicateWarning();
-    }
+    function onEditorDateChange() { autoMatchEditorTrip(); fetchEditorHistoricalRate(false); checkEditorDuplicateWarning(); }
     function onEditorCountryChange() {
       const c = getCountry(document.getElementById('ed-country').value);
       document.getElementById('ed-cur-label').textContent = c.currency;
@@ -3068,9 +3072,10 @@
 
     function updateEditorLiveCalc() {
       const taxRateVal = document.getElementById('ed-tax-rate').value;
+      const totalAmt = Number(document.getElementById('ed-total').value) || 0;
       const r = {
         countryCode: document.getElementById('ed-country').value,
-        totalAmount: Number(document.getElementById('ed-total').value) || 0,
+        totalAmount: totalAmt,
         exchangeRate: Number(document.getElementById('ed-rate').value) || 0,
         paymentMethod: document.getElementById('ed-payment').value,
         feeRate: Number(document.getElementById('ed-fee-rate').value) || 0,
@@ -3080,12 +3085,27 @@
         items: edItems
       };
       const f = calcReceiptFinancials(r);
+      const cur = getCountry(r.countryCode).currency;
       document.getElementById('live-base-twd').textContent = `NT$${fmtNum(f.baseTwd)}`;
       document.getElementById('live-fee-twd').textContent = `+NT$${fmtNum(f.feeTwd)}`;
       document.getElementById('live-bill-twd').textContent = `NT$${fmtNum(f.billTwd)}`;
       document.getElementById('live-net-twd').textContent = `NT$${fmtNum(f.netTwd)}`;
-      document.getElementById('ed-tax-est-text').textContent = `${fmtNum(f.taxRefundOrig)} ${getCountry(r.countryCode).currency} (≈ NT$${fmtNum(f.taxRefundTwd)})`;
-      checkEditorDuplicateWarning();
+      document.getElementById('ed-tax-est-text').textContent = `${fmtNum(f.taxRefundOrig)} ${cur} (≈ NT$${fmtNum(f.taxRefundTwd)})`;
+
+      const mismatchEl = document.getElementById('ed-items-mismatch-hint');
+      if (mismatchEl) {
+        const validItems = edItems.filter((it) => it.nameZh || it.nameOrig || Number(it.price) > 0);
+        const itemsSum = validItems.reduce((s, it) => s + (Number(it.price) || 0), 0);
+        const diff = Math.round(totalAmt - itemsSum);
+        if (validItems.length > 0 && totalAmt > 0 && Math.abs(diff) >= 2) {
+          mismatchEl.textContent = diff > 0
+            ? `💡 品項小計加總為 ${cur} ${fmtNum(itemsSum)}，比收據總額少 ${fmtNum(diff)}（分帳將自動按比例分攤）`
+            : `💡 品項小計加總為 ${cur} ${fmtNum(itemsSum)}，比收據總額多 ${fmtNum(Math.abs(diff))}（可能有折扣或優惠券）`;
+          mismatchEl.classList.remove('hidden');
+        } else {
+          mismatchEl.classList.add('hidden');
+        }
+      }
     }
 
     function renderEdPhotosStrip() {
@@ -3144,20 +3164,13 @@
       e.target.value = '';
     }
 
-    function selectEdItemOwner(idx, name) {
-      if (!edItems[idx]) return;
-      edItems[idx].owner = name;
-      renderEdItemsList();
-    }
-
     function renderEdItemsList() {
       const curLabel = getCountry(document.getElementById('ed-country')?.value || 'JP').currency;
       const showItemTaxPill = document.getElementById('ed-tax-mode')?.value === 'new_refund' && document.getElementById('ed-tax-rate')?.value === 'mixed';
       document.getElementById('ed-items-list').innerHTML = edItems.map((it, i) => {
         const itRate = Number(it.taxRate) === 8 ? 8 : 10;
-        const curOwner = (it.owner || frequentOwners[0] || '自己').trim() || '自己';
-        const ownerList = frequentOwners.includes(curOwner) ? frequentOwners : [curOwner, ...frequentOwners];
-        const ownerOpts = ownerList.map((name) => `<option value="${esc(name)}" ${curOwner === name ? 'selected' : ''}>${esc(name)}</option>`).join('');
+        const curOwner = (it.owner || '自己').trim() || '自己';
+        const ownerOpts = [...new Set([...frequentOwners, curOwner])];
         return `
         <div class="rounded-2xl sub-card p-3 space-y-2">
           <div class="flex items-center gap-2">
@@ -3173,19 +3186,25 @@
             </div>
             <div class="col-span-3 min-w-0">
               <label class="text-[10px] t-muted block mb-0.5 text-center whitespace-nowrap">數量</label>
-              <input type="number" min="1" value="${it.qty || 1}" oninput="edItems[${i}].qty=Math.max(1,Number(this.value)||1)" class="w-full h-9 px-2.5 rounded-xl glass-input text-xs text-center num" />
+              <input type="number" min="1" value="${it.qty || 1}" oninput="edItems[${i}].qty=Math.max(1,Number(this.value)||1)" class="w-full h-9 px-2 rounded-xl glass-input text-xs text-center num" />
             </div>
             <div class="col-span-4 min-w-0">
               <label class="text-[10px] t-muted block mb-0.5 text-center whitespace-nowrap">歸屬人</label>
-              <div class="relative">
-                <select onchange="edItems[${i}].owner=this.value" class="w-full rounded-xl glass-input compact-select text-xs font-medium text-center">${ownerOpts}</select>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 t-muted"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-              </div>
+              <select onchange="edItems[${i}].owner=this.value" class="w-full compact-select rounded-xl glass-input text-xs font-medium">
+                ${ownerOpts.map((o) => `<option value="${esc(o)}" ${o === curOwner ? 'selected' : ''}>${esc(o)}</option>`).join('')}
+              </select>
             </div>
           </div>
         </div>
       `;
       }).join('');
+    }
+
+    function applyOwnerToAllItems(owner) {
+      if (!owner) return;
+      edItems.forEach((it) => { it.owner = owner; });
+      renderEdItemsList();
+      showToast(`已將全部品項歸屬設為「${owner}」`);
     }
 
     function toggleEdItemTaxRate(idx) {
@@ -3204,24 +3223,11 @@
       const sum = edItems.reduce((acc, it) => acc + (Number(it.price) || 0), 0);
       document.getElementById('ed-total').value = sum;
       updateEditorLiveCalc();
+      checkEditorDuplicateWarning();
       showToast(`已加總品項金額：${fmtNum(sum)}`);
     }
 
     async function saveReceiptFromEditor() {
-      const dup = checkEditorDuplicateWarning();
-      if (dup && !dupConfirmBypass) {
-        dupConfirmBypass = true;
-        const btn = document.getElementById('ed-save-btn');
-        if (btn) {
-          btn.textContent = '⚠️ 確認非重複，仍要儲存';
-          btn.className = 'tactile w-full py-3.5 rounded-2xl bg-amber-500 text-zinc-950 text-sm font-bold shadow-lg shadow-amber-500/30';
-        }
-        document.getElementById('ed-dup-warning')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        showToast('偵測到疑似重複收據，請確認後再點一次儲存');
-        return;
-      }
-
-      const isNewReceipt = !editingReceiptId;
       const id = editingReceiptId || uid('rcpt');
       const cCode = document.getElementById('ed-country').value;
       const c = getCountry(cCode);
@@ -3255,6 +3261,7 @@
         cashbackRate: Number(document.getElementById('ed-cb-rate').value) || 0,
         taxMode: document.getElementById('ed-tax-mode').value,
         taxRate: taxRateVal === 'mixed' ? 'mixed' : (Number(taxRateVal) === 8 ? 8 : 10),
+        note: document.getElementById('ed-note').value.trim(),
         receiptImgId,
         itemImgIds,
         lowConf: [],
@@ -3262,21 +3269,46 @@
       };
 
       const idx = receipts.findIndex((r) => r.id === id);
-      if (idx >= 0) receipts[idx] = rec;
+      const isNew = idx < 0;
+      if (!isNew) receipts[idx] = rec;
       else receipts.unshift(rec);
 
-      if (isNewReceipt) {
+      if (isNew) {
         backupMeta.sinceCount = (Number(backupMeta.sinceCount) || 0) + 1;
-        if (!backupMeta.lastBackupAt) backupMeta.lastBackupAt = Date.now();
       }
 
-      resetDuplicateConfirmState();
       saveAllData();
       closeSheet('editor-sheet');
       renderAll();
       updateIDBStats();
       renderBackupReminder();
       showToast('已儲存收據');
+    }
+
+    function checkEditorDuplicateWarning() {
+      const box = document.getElementById('ed-dup-banner');
+      if (!box) return;
+      const store = (document.getElementById('ed-store-zh')?.value || '').trim().toLowerCase();
+      const date = document.getElementById('ed-date')?.value || '';
+      const total = Number(document.getElementById('ed-total')?.value) || 0;
+      if (!date || total <= 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      const dup = receipts.find((r) => {
+        if (editingReceiptId && r.id === editingReceiptId) return false;
+        if (r.date !== date) return false;
+        if (Math.abs((Number(r.totalAmount) || 0) - total) > 0.5) return false;
+        if (!store) return true;
+        const rStore = `${r.storeNameZh || ''} ${r.storeNameOrig || ''}`.toLowerCase();
+        return rStore.includes(store) || store.includes((r.storeNameZh || '').toLowerCase());
+      });
+      if (!dup) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.innerHTML = `<p class="font-bold">⚠️ 疑似重複收據提醒</p><p class="text-[11px] t-secondary">帳本中已有同日（${dup.date}）「${esc(dup.storeNameZh)}」同金額（${dup.currency} ${fmtNum(dup.totalAmount)}）紀錄，儲存前請確認是否重複。</p>`;
+      box.classList.remove('hidden');
     }
 
     function deleteEditingReceipt() {
@@ -3290,20 +3322,37 @@
       const idx = receipts.findIndex((r) => r.id === id);
       if (idx < 0) return;
       const removed = receipts[idx];
+      const orphanImgIds = [
+        ...(removed.receiptImgId ? [removed.receiptImgId] : []),
+        ...(Array.isArray(removed.itemImgIds) ? removed.itemImgIds : [])
+      ];
       receipts.splice(idx, 1);
       saveAllData();
       renderAll();
-      showToast(`已刪除「${removed.storeNameZh}」`, () => {
-        receipts.splice(idx, 0, removed);
-        saveAllData();
-        renderAll();
-      });
+      showToast(
+        `已刪除「${removed.storeNameZh}」`,
+        () => {
+          receipts.splice(idx, 0, removed);
+          saveAllData();
+          renderAll();
+        },
+        async () => {
+          for (const pid of orphanImgIds) {
+            const stillUsed = receipts.some((r) => r.receiptImgId === pid || (r.itemImgIds || []).includes(pid));
+            if (!stillUsed) {
+              try { await idbDelete('images', pid); } catch {}
+            }
+          }
+          updateIDBStats();
+        }
+      );
     }
 
     // ==================== GEMINI AI RECEIPT SCANNER & OFFLINE QUEUE ====================
+    // ★ 已綁定 Cloudflare Worker 雲端安全中繼站（無次數限制，金鑰加密藏於雲端）
     const DEFAULT_AI_PROXY_URL = 'https://travel-ledger.jeoy4710.workers.dev';
 
-    // 極速順位：先試最新 3.5 Flash-Lite，再試 3.8 / 3.6 Flash（全程強制低思考模式，避免掉入預設 HIGH 深度思考）
+    // Speed-first order: Flash-Lite models extract structured receipt JSON in 2-5s with minimal thinking
     const FAST_MODEL_KEY = 'tl_v8_fast_model';
     const ACTIVE_GEMINI_MODELS = [
       'gemini-3.5-flash-lite',
@@ -3329,36 +3378,22 @@
       return chain;
     }
 
-    // 依模型世代產生低延遲設定候選（嚴禁在 Gemini 3.x 省略 thinkingConfig 以免退回預設 HIGH 思考耗時 40+ 秒）
-    function getGenerationConfigCandidatesForModel(model) {
-      const base = {
+    // Build per-model low-latency generationConfig (explicit low/minimal thinking + medium media resolution)
+    function getGenerationConfigForModel(model, thinkingLevelOverride = null) {
+      const cfg = {
         temperature: 0.1,
-        maxOutputTokens: 2048,
         responseMimeType: 'application/json'
       };
       if (/gemini-2\.5/i.test(model)) {
-        return [
-          { ...base, thinkingConfig: { thinkingBudget: 0 } },
-          { ...base }
-        ];
+        cfg.thinkingConfig = { thinkingBudget: 0 };
+      } else if (/gemini-3/i.test(model)) {
+        cfg.thinkingConfig = { thinkingLevel: thinkingLevelOverride || 'minimal' };
+        cfg.mediaResolution = 'MEDIA_RESOLUTION_MEDIUM';
+      } else if (/gemini-4/i.test(model)) {
+        cfg.thinkingConfig = { thinkingLevel: thinkingLevelOverride || 'low' };
+        cfg.mediaResolution = 'MEDIA_RESOLUTION_MEDIUM';
       }
-      if (/gemini-3\.(6|8)/i.test(model)) {
-        return [
-          { ...base, mediaResolution: 'MEDIA_RESOLUTION_MEDIUM', thinkingConfig: { thinkingLevel: 'LOW' } },
-          { ...base, thinkingConfig: { thinkingLevel: 'LOW' } }
-        ];
-      }
-      if (/gemini-3/i.test(model)) {
-        return [
-          { ...base, mediaResolution: 'MEDIA_RESOLUTION_MEDIUM', thinkingConfig: { thinkingLevel: 'MINIMAL' } },
-          { ...base, thinkingConfig: { thinkingLevel: 'MINIMAL' } },
-          { ...base, thinkingConfig: { thinkingLevel: 'LOW' } }
-        ];
-      }
-      return [
-        { ...base, thinkingConfig: { thinkingLevel: 'LOW' } },
-        { ...base }
-      ];
+      return cfg;
     }
 
     function buildGeminiRequest(model, apiKey, payload) {
@@ -3377,6 +3412,7 @@
       return { url, options: { method: 'POST', headers, body: JSON.stringify(payload) } };
     }
 
+    // Keep per-model timeout tight (10s) so a stalled node immediately fails over to the next model
     async function fetchWithTimeout(url, options, timeoutMs = 10000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -3388,13 +3424,14 @@
     }
 
     async function discoverAvailableGeminiModels(apiKey, excludeList = []) {
-      if (!apiKey || getActiveProxyUrl()) return [];
+      const proxyBase = getActiveProxyUrl();
+      if (!apiKey && !proxyBase) return [];
       try {
-        const res = await fetchWithTimeout(
-          'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100',
-          { headers: { 'x-goog-api-key': apiKey } },
-          6000
-        );
+        const url = proxyBase
+          ? `${proxyBase}/v1beta/models?pageSize=100`
+          : 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100';
+        const headers = proxyBase ? {} : { 'x-goog-api-key': apiKey };
+        const res = await fetchWithTimeout(url, { headers }, 8000);
         if (!res.ok) return [];
         const json = await res.json();
         const models = (json?.models || [])
@@ -3416,7 +3453,7 @@
           };
           return score(b) - score(a);
         });
-        return models.slice(0, 6);
+        return models.slice(0, 5);
       } catch {
         return [];
       }
@@ -3451,14 +3488,14 @@
       if (msg.includes('ORIGIN_NOT_ALLOWED')) {
         return {
           title: '此網址未列入雲端中繼站允許名單',
-          detail: '請確認 Cloudflare Worker 環境變數 ALLOWED_ORIGINS 包含目前的網頁網域（或先設為 * 進行測試）。',
+          detail: '請確認 Cloudflare Worker 環境變數 ALLOWED_ORIGINS 包含目前的網頁網域（或設為 *）。',
           needKey: false
         };
       }
       if (!hasKeyOrProxy && (msg.includes('400') || msg.includes('401') || msg.includes('403') || msg.includes('API_KEY') || msg.includes('NO_API_KEY'))) {
         return {
           title: '尚未連接雲端 AI 中繼站',
-          detail: '請至「設定」確認雲端服務狀態或網路連線。',
+          detail: '請在程式碼填入 DEFAULT_AI_PROXY_URL 的 Cloudflare Worker 中繼站網址。',
           needKey: !hasBuiltInProxy
         };
       }
@@ -3470,30 +3507,24 @@
         };
       }
       if (msg.includes('403')) {
-        return { title: 'AI 服務權限不足（HTTP 403）', detail: '金鑰可能受限或未啟用 Generative Language API，請檢查設定。', needKey: !hasBuiltInProxy };
+        return { title: 'AI 服務權限不足（HTTP 403）', detail: '金鑰或來源網域未列入允許名單，請檢查 Cloudflare Worker 設定。', needKey: !hasBuiltInProxy };
       }
       if (msg.includes('429')) {
-        return { title: 'Google 免費層流量暫時達上限（HTTP 429）', detail: '請稍等 1 分鐘後點擊「重新 AI 辨識」，系統會自動切換可用備援模型。', needKey: false };
+        return { title: 'AI 服務流量暫時達上限（HTTP 429）', detail: '請稍等 1 分鐘後點擊「重新 AI 辨識」，系統會自動切換可用備援模型。', needKey: false };
       }
       if (msg.includes('503') || msg.includes('500') || msg.includes('502') || msg.includes('504') || msg.toLowerCase().includes('high demand') || msg.toLowerCase().includes('overloaded')) {
         return { title: 'Google AI 伺服器目前尖峰忙碌中（HTTP 503）', detail: '連線設定正常，只是目前所有備援模型剛好同時高負載，請稍候幾秒後再重試。', needKey: false };
       }
       if (msg.includes('404')) {
-        return { title: '找不到可用的 AI 模型（HTTP 404）', detail: '請確認中繼站網址正確並已部署上線。', needKey: false };
+        return { title: '找不到可用的 AI 模型（HTTP 404）', detail: '請確認中繼站網址正確且已部署最新版程式碼。', needKey: false };
       }
       if (msg.includes('Failed to fetch') || msg.includes('NetworkError') || msg.includes('AbortError')) {
-        const curOrigin = window.location.origin || '';
-        const isPreviewSandbox = !curOrigin || curOrigin === 'null' || /googleusercontent|sandbox|localhost|127\.0\.0\.1/i.test(curOrigin);
-        if (hasAnyProxy && isPreviewSandbox) {
-          return {
-            title: '預覽視窗受網域白名單限制（正常防護現象）',
-            detail: '你的雲端中繼站已設定僅允許「https://224132657.github.io」存取，因此無法在 Gemini 預覽視窗直接連線。請更新至 GitHub Pages 的 index.html 後，從正式網址或 iPhone App 開啟即可正常辨識！',
-            needKey: false
-          };
-        }
+        const isSandbox = !window.location.origin || window.location.origin === 'null' || /usercontent|sandbox|localhost/i.test(window.location.origin);
         return {
-          title: hasAnyProxy ? '無法連線至雲端 AI 中繼站' : '網路連線逾時或中斷',
-          detail: hasAnyProxy ? '請確認手機網路順暢（部分公司 Wi-Fi 或擋廣告外掛可能封鎖 workers.dev），並確認 Cloudflare Worker 已點選 Deploy。' : '請確認目前手機網路順暢後，點擊「重新 AI 辨識」。',
+          title: isSandbox ? '預覽視窗受網域白名單限制' : (hasAnyProxy ? '無法連線至雲端 AI 中繼站' : '網路連線逾時或中斷'),
+          detail: isSandbox
+            ? '因為中繼站已鎖定只允許你的 GitHub Pages 網域存取，在此預覽視窗會被自動攔截；請部署到 GitHub Pages 或用 iPhone 主畫面 App 打開即可正常辨識！'
+            : (hasAnyProxy ? '請確認手機網路順暢，並檢查 Cloudflare Worker 是否已部署上線。' : '請確認目前手機網路順暢後，點擊「重新 AI 辨識」。'),
           needKey: false
         };
       }
@@ -3529,29 +3560,21 @@
 
     async function callGeminiReceiptAI(base64DataUrl) {
       const t0 = performance.now();
-      // 上傳給 AI 使用 800px 輕量清晰版（保留本機 1280px 高清原圖），大幅縮短行動網路上傳與視覺解碼時間
       const fastDataUrl = await compressDataUrlForAI(base64DataUrl, 800, 0.65);
       const base64 = (fastDataUrl || '').replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
       if (!base64) throw new Error('圖片資料為空，無法辨識');
       const apiKey = (customApiKey || '').trim();
       const prompt = `解析此旅遊收據並直接回傳純JSON：
-- 日本令和年轉西元(R8=2026)，date格式YYYY-MM-DD。
+- 日本令和年自動轉西元(R8=2026)，date格式YYYY-MM-DD。
 - countryCode用2碼ISO(JP/KR/TH/US/EU/TW)，currency用3碼ISO(JPY/KRW/THB/USD/EUR/TWD)。
-- category須依店名與購買品項精準擇一填入：
-  「藥妝購物」=藥妝店/醫藥/保健品/化妝保養品/日用品；
-  「美食餐飲」=餐廳/咖啡廳/小吃/飲料/甜點/餅乾巧克力仙貝等食品與伴手禮零食；
-  「服飾精品」=服裝/鞋包/配件/眼鏡/精品；
-  「交通移動」=電車/新幹線/地鐵/巴士/計程車/機票/租車/IC卡儲值；
-  「住宿飯店」=飯店/旅館/民宿/溫泉住宿；
-  「景點門票」=樂園/美術館/展望台/水族館/票券體驗；
-  「超商雜貨」=便利商店(7-11/Lawson/FamilyMart)/超市/百元店/一般生活雜貨；
-  「其他消費」=電器/玩具公仔/書籍/寄物櫃等其他項目。
+- category必須依商店與商品實際性質從這8項擇一：
+  藥妝購物（藥局/藥妝/美妝保養）、美食餐飲（餐廳/咖啡/零食伴手禮/蛋糕餅乾甜點）、服飾精品（服飾鞋包/百貨精品）、交通移動（電車/新幹線/巴士/計程車/IC卡）、住宿飯店（飯店/旅館/民宿）、景點門票（樂園/展覽/門票）、超商雜貨（7-11/全家/Lawson便利商店）、其他消費。
 - paymentMethod限選：credit、cash、ic、mobile。
 - totalAmount填含稅總額純數字；taxFreeEligible填是否為日本可退稅購物(boolean)。
-- 日本稅率：凡食品、零食、餅乾、仙貝、蝦餅、薯條、蛋糕、巧克力、糖果、無酒精飲料、泡麵、調味料、機場/名產伴手禮食品（如薯條三兄弟/じゃがポックル、白色戀人、ROYCE、蝦仙貝等；注意「10袋入/袋入り」是食品包裝並非購物袋）均為8；酒類、單獨購買的購物袋(レジ袋/紙袋)、醫藥品、化妝品、服飾、雜貨、電器或餐廳內用為10。整張皆食品填8、皆一般填10、混合填"mixed"，每項item標註taxRate(8或10)。
-- items列出所有商品：繁中name、原文nameOrig、qty、price、taxRate。
-- 模糊欄位(storeName/date/totalAmount)放lowConfidenceFields。
-格式：{"countryCode":"JP","currency":"JPY","storeNameOriginal":"","storeNameZh":"","date":"YYYY-MM-DD","category":"八選一分類","totalAmount":0,"paymentMethod":"credit","taxFreeEligible":false,"taxRate":10,"lowConfidenceFields":[],"items":[{"nameOrig":"","name":"","qty":1,"price":0,"taxRate":10}]}`;
+- 日本稅率：餅乾仙貝薯條巧克力蛋糕飲料零食等食品(※/軽/8%)為8，藥妝服飾雜貨酒類付費塑膠袋為10；整張皆食品填8、皆一般填10、混合填"mixed"，並於每項item標註taxRate(8或10)。
+- items列出所有商品：繁中name、原文nameOrig、qty、price（務必填寫該項總價小計=單價×數量，勿只填單價）、taxRate。
+- 模糊欄位名稱(storeName/date/totalAmount)放lowConfidenceFields。
+格式：{"countryCode":"JP","currency":"JPY","storeNameOriginal":"","storeNameZh":"","date":"YYYY-MM-DD","category":"其他消費","totalAmount":0,"paymentMethod":"credit","taxFreeEligible":false,"taxRate":10,"lowConfidenceFields":[],"items":[{"nameOrig":"","name":"","qty":1,"price":0,"taxRate":10}]}`;
 
       const baseContents = [{
         parts: [
@@ -3572,11 +3595,13 @@
         const loadingSub = document.getElementById('ai-loading-sub');
         if (loadingSub) loadingSub.textContent = `極速模型 ${model} 解析中…`;
 
-        const cfgCandidates = getGenerationConfigCandidatesForModel(model);
-        for (let cfgIdx = 0; cfgIdx < cfgCandidates.length; cfgIdx++) {
+        // Never drop thinkingConfig completely (which causes Gemini 3.x to fall back to slow HIGH thinking).
+        // For Gemini 3.x try 'minimal' first, then 'low' if the model requires at least low thinking.
+        const thinkingLevels = /gemini-3/i.test(model) ? ['minimal', 'low'] : [null];
+        for (const tLevel of thinkingLevels) {
           const payload = {
             contents: baseContents,
-            generationConfig: cfgCandidates[cfgIdx]
+            generationConfig: getGenerationConfigForModel(model, tLevel)
           };
           const { url, options } = buildGeminiRequest(model, apiKey, payload);
           try {
@@ -3596,18 +3621,13 @@
               throw lastErr;
             }
 
-            // 若參數相容性 400（例如不支援 mediaResolution 或 MINIMAL），改用下一組低思考設定而非省略 thinkingConfig
-            if (
-              cfgIdx < cfgCandidates.length - 1 &&
-              res.status === 400 &&
-              (errLower.includes('thinking') || errLower.includes('level') || errLower.includes('budget') || errLower.includes('media') || errLower.includes('resolution') || errLower.includes('invalid_argument'))
-            ) {
+            if (tLevel === 'minimal' && res.status === 400 && (errLower.includes('thinking') || errLower.includes('level') || errLower.includes('invalid_argument'))) {
               continue;
             }
 
             const shouldFallback = res.status === 404 || res.status === 429 || (res.status >= 500 && res.status < 600) || (res.status === 400 && errLower.includes('model'));
             if (shouldFallback) {
-              if (queue.length === 0 && !discovered && apiKey && !getActiveProxyUrl()) {
+              if (queue.length === 0 && !discovered && (apiKey || getActiveProxyUrl())) {
                 discovered = true;
                 const extra = await discoverAvailableGeminiModels(apiKey, tried);
                 queue.push(...extra);
@@ -3618,7 +3638,7 @@
           } catch (e) {
             if (e?.name === 'AbortError') {
               lastErr = new Error(`HTTP 504 (${model}): 模型回應逾時（>10秒），已自動切換`);
-              if (queue.length === 0 && !discovered && apiKey && !getActiveProxyUrl()) {
+              if (queue.length === 0 && !discovered && (apiKey || getActiveProxyUrl())) {
                 discovered = true;
                 const extra = await discoverAvailableGeminiModels(apiKey, tried);
                 queue.push(...extra);
@@ -3640,49 +3660,55 @@
       return '信用卡';
     }
 
+    // 數學自動核對 AI 回傳的品項金額是否誤填成「單價」而非「小計（單價 × 數量）」
+    function reconcileAiItemSubtotals(items, receiptTotal) {
+      const list = (items || []).map((it) => ({ ...it }));
+      const total = Number(receiptTotal) || 0;
+      if (!list.length || total <= 0) return { items: list, fixedCount: 0 };
+
+      const hasMultiQty = list.some((it) => (Number(it.qty) || 1) > 1 && (Number(it.price) || 0) > 0);
+      if (!hasMultiQty) return { items: list, fixedCount: 0 };
+
+      const sumAsIs = list.reduce((s, it) => s + (Number(it.price) || 0), 0);
+      const sumMultiplied = list.reduce((s, it) => s + (Number(it.price) || 0) * Math.max(1, Number(it.qty) || 1), 0);
+      const tol = Math.max(5, total * 0.02);
+
+      if (Math.abs(sumAsIs - total) > tol && Math.abs(sumMultiplied - total) <= tol) {
+        let fixedCount = 0;
+        list.forEach((it) => {
+          const q = Math.max(1, Number(it.qty) || 1);
+          if (q > 1 && (Number(it.price) || 0) > 0) {
+            it.price = Math.round((Number(it.price) || 0) * q);
+            fixedCount++;
+          }
+        });
+        return { items: list, fixedCount };
+      }
+      return { items: list, fixedCount: 0 };
+    }
+
     // 正規化並雙重校正 AI 回傳的消費分類（對應現有 8 大分類，避免誤套預設藥妝購物）
-    function normalizeReceiptCategory(aiCategory, storeName = '', items = []) {
-      const VALID = ['藥妝購物', '美食餐飲', '服飾精品', '交通移動', '住宿飯店', '景點門票', '超商雜貨', '其他消費'];
-      const rawCat = String(aiCategory || '').trim();
-      let mapped = VALID.includes(rawCat) ? rawCat : '';
+    function normalizeReceiptCategory(rawCat, storeText = '', items = []) {
+      const validCats = ['藥妝購物', '美食餐飲', '服飾精品', '交通移動', '住宿飯店', '景點門票', '超商雜貨', '其他消費'];
+      const cleaned = String(rawCat || '').trim();
+      const itemText = (items || []).map((i) => `${i.nameZh || ''} ${i.nameOrig || ''}`).join(' ');
+      const fullText = `${storeText} ${itemText}`.toLowerCase();
 
-      if (!mapped && rawCat) {
-        if (/(藥妝|薬局|美妝|保健|醫藥|藥品|drug|pharmacy|cosmetic)/i.test(rawCat)) mapped = '藥妝購物';
-        else if (/(美食|餐飲|飲食|食品|餐廳|咖啡|甜點|零食|伴手禮|名產|food|dining|restaurant|snack|souvenir)/i.test(rawCat)) mapped = '美食餐飲';
-        else if (/(服飾|服裝|鞋|包|精品|配件|fashion|apparel|clothing)/i.test(rawCat)) mapped = '服飾精品';
-        else if (/(交通|車票|鐵路|地鐵|機票|移動|transport|transit|train|taxi)/i.test(rawCat)) mapped = '交通移動';
-        else if (/(住宿|飯店|旅館|民宿|酒店|hotel|lodging|stay)/i.test(rawCat)) mapped = '住宿飯店';
-        else if (/(景點|門票|樂園|展覽|票券|ticket|attraction|museum)/i.test(rawCat)) mapped = '景點門票';
-        else if (/(超商|便利|超市|雜貨|百元|convenience|grocery|mart|supermarket)/i.test(rawCat)) mapped = '超商雜貨';
-        else mapped = '其他消費';
+      if (/(suica|pasmo|icoca|jr|新幹線|地鐵|地铁|捷運|電車|巴士|公車|計程車|uber|taxi|機票|空港|鉄道|駅|交通)/i.test(fullText)) return '交通移動';
+      if (/(hotel|inn|resort|hostel|airbnb|東橫|apa|dormy|飯店|酒店|旅館|民宿|住宿)/i.test(fullText)) return '住宿飯店';
+      if (/(disney|usj|universal|teamlab|sky|tower|museum|aquarium|迪士尼|環球影城|晴空塔|展望台|水族館|美術館|門票|入場券)/i.test(fullText)) return '景點門票';
+      if (/(7-eleven|7-11|familymart|lawson|ministop|daily yamazaki|全家|萊爾富|セブン|ファミリーマート|ローソン|超商|便利商店)/i.test(fullText)) return '超商雜貨';
+      if (/(uniqlo|gu|zara|h&m|nike|adidas|beams|muji|無印|服飾|衣|鞋|包|精品|百貨)/i.test(fullText) && !/(藥|薬|松本清|大國|唐吉)/i.test(fullText)) return '服飾精品';
+
+      const isDrugstore = /(松本清|大國|鶴羽|sun drug|cocokara|welcia|マツモトキヨシ|ダイコク|ツルハ|サンドラッグ|薬局|ドラッグ)/i.test(fullText);
+      const isFoodOrSouvenir = /(fasola|roys|royce|calbee|shiroi|tokyo banana|cafe|coffee|ramen|sushi|izakaya|restaurant|bakery|拉麵|壽司|燒肉|居酒屋|咖啡|餐廳|食堂|便當|蛋糕|仙貝|蝦餅|薯條|餅乾|巧克力|零食|伴手禮|お土産|菓子|チョコ|クッキー)/i.test(fullText);
+      if (!isDrugstore && isFoodOrSouvenir && (!cleaned || cleaned === '藥妝購物' || !validCats.includes(cleaned))) {
+        return '美食餐飲';
       }
 
-      const storeText = String(storeName || '').toLowerCase();
-      const itemText = (items || []).map((i) => `${i.name || i.nameZh || ''} ${i.nameOrig || i.nameOriginal || ''}`).join(' ').toLowerCase();
-      const allText = `${storeText} ${itemText}`;
-
-      const hasDrugstore = /(松本清|マツモトキヨシ|大國|ダイコク|sundrug|サンドラッグ|tsuruha|ツルハ|welcia|ウエルシア|cocokara|ココカラ|sugidrug|スギ薬局|薬局|ドラッグ|drugstore|pharmacy|醫藥|医薬品|維他命|合利他命|眼藥水|貼布|止痛藥|感冒藥|胃藥|面膜|化妝水|乳液|防曬|卸妝|洗髮|洗面乳)/i.test(allText);
-
-      const inferFromContent = () => {
-        if (/(hotel|飯店|酒店|旅館|民宿|inn|resort|hostel|apa|東橫|toyoko|dormy|溫泉宿)/i.test(storeText)) return '住宿飯店';
-        if (/(jr東日本|jr西日本|jr東海|新幹線|metro|地鐵|地鉄|電車|skyliner|haruka|nex|suica|pasmo|icoca|計程車|taxi|uber|巴士|bus|航空|airline|租車|rent-a-car)/i.test(allText)) return '交通移動';
-        if (/(disney|迪士尼|usj|環球影城|美術館|博物館|museum|水族館|aquarium|skytree|晴空塔|展望台|teamlab|shibuya sky|門票|入場券)/i.test(allText)) return '景點門票';
-        if (hasDrugstore) return '藥妝購物';
-        if (/(uniqlo|優衣庫|gu\b|zara|h&m|nike|adidas|beams|abc-mart|chanel|gucci|prada|dior|hermes|porter|coach|jins|zoff|服飾|外套|上衣|長褲|短褲|裙子|球鞋|皮鞋|包包|背包|精品|飾品)/i.test(allText)) return '服飾精品';
-        if (/(7-eleven|7-11|seven-eleven|lawson|ローソン|familymart|ファミリーマート|全家|ministop|daiso|大創|seria|can do|業務スーパー|超級市場|超市|スーパー|aeon|don quijote|唐吉訶德|ドン・キホーテ)/i.test(storeText)) return '超商雜貨';
-        if (/(拉麵|ラーメン|壽司|すし|スシ|燒肉|焼肉|居酒屋|咖啡|cafe|coffee|starbucks|星巴克|麥當勞|吉野家|松屋|すき家|食堂|餐廳|甜點|蛋糕|餅乾|仙貝|蝦餅|薯條|洋芋片|巧克力|糖果|零食|伴手禮|名產|和菓子|洋菓子|銘菓|麵包|抹茶|牛奶|牛乳|冰淇淋|カルビー|calbee|じゃがポックル|ロイズ|royce|白い恋人|白色戀人|東京ばな奈|cheesecake|cookie|chocolate|snack)/i.test(allText)) return '美食餐飲';
-        return '';
-      };
-
-      // 若 AI 明確判為非藥妝/非其他，直接尊重 AI 判斷；若為空、其他消費，或疑似誤套預設「藥妝購物」且完全無藥妝關鍵字，則自動修正
-      if (mapped && mapped !== '藥妝購物' && mapped !== '其他消費') {
-        return mapped;
-      }
-      if (mapped === '藥妝購物' && hasDrugstore) {
-        return '藥妝購物';
-      }
-      const inferred = inferFromContent();
-      return inferred || mapped || '其他消費';
+      if (validCats.includes(cleaned)) return cleaned;
+      if (isDrugstore) return '藥妝購物';
+      return '其他消費';
     }
 
     async function applyAiResultToEditor(ai, modelUsed, elapsedSec = null) {
@@ -3690,29 +3716,10 @@
       const validCountry = countries.some((c) => c.code === cCode) ? cCode : 'JP';
       const cur = ai.currency || getCountry(validCountry).currency;
       const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(ai.date || '') ? ai.date : todayStr();
+      const storeZh = ai.storeNameZh || ai.storeNameOriginal || ai.storeNameOrig || '';
+      const storeOrig = ai.storeNameOriginal || ai.storeNameOrig || '';
 
       const rawItems = Array.isArray(ai.items) ? ai.items : [];
-      const resolvedCategory = normalizeReceiptCategory(
-        ai.category,
-        `${ai.storeNameZh || ''} ${ai.storeNameOriginal || ai.storeNameOrig || ''}`,
-        rawItems
-      );
-
-      document.getElementById('editor-title').textContent = '✨ 確認 AI 辨識結果';
-      document.getElementById('ed-store-zh').value = ai.storeNameZh || ai.storeNameOriginal || ai.storeNameOrig || '';
-      document.getElementById('ed-store-orig').value = ai.storeNameOriginal || ai.storeNameOrig || '';
-      document.getElementById('ed-date').value = dateStr;
-      document.getElementById('ed-country').value = validCountry;
-      document.getElementById('ed-cur-label').textContent = getCountry(validCountry).currency;
-      document.getElementById('ed-category').value = resolvedCategory;
-      document.getElementById('ed-total').value = Number(ai.totalAmount) || '';
-      document.getElementById('ed-payment').value = mapAiPaymentMethod(ai.paymentMethod);
-
-      if (ai.taxFreeEligible || ai.taxEligible) {
-        document.getElementById('ed-tax-mode').value = 'new_refund';
-        setAccOpen('ed-tax', true, false);
-      }
-
       const mappedItems = rawItems.length
         ? rawItems.map((i) => ({
             nameZh: i.name || i.nameZh || i.itemName || i.title || i.productName || i.description || i.nameOrig || i.nameOriginal || '',
@@ -3724,7 +3731,25 @@
           }))
         : [{ nameZh: '', nameOrig: '', qty: 1, price: '', owner: frequentOwners[0] || '自己', taxRate: 10 }];
 
-      const inferredTax = inferReceiptTaxRate(mappedItems, resolvedCategory, ai.taxRate);
+      const reconciled = reconcileAiItemSubtotals(mappedItems, Number(ai.totalAmount) || 0);
+      const resolvedCat = normalizeReceiptCategory(ai.category, `${storeZh} ${storeOrig}`, reconciled.items);
+
+      document.getElementById('editor-title').textContent = '✨ 確認 AI 辨識結果';
+      document.getElementById('ed-store-zh').value = storeZh;
+      document.getElementById('ed-store-orig').value = storeOrig;
+      document.getElementById('ed-date').value = dateStr;
+      document.getElementById('ed-country').value = validCountry;
+      document.getElementById('ed-cur-label').textContent = getCountry(validCountry).currency;
+      document.getElementById('ed-category').value = resolvedCat;
+      document.getElementById('ed-total').value = Number(ai.totalAmount) || '';
+      document.getElementById('ed-payment').value = mapAiPaymentMethod(ai.paymentMethod);
+
+      if (ai.taxFreeEligible || ai.taxEligible) {
+        document.getElementById('ed-tax-mode').value = 'new_refund';
+        setAccOpen('ed-tax', true, false);
+      }
+
+      const inferredTax = inferReceiptTaxRate(reconciled.items, resolvedCat, ai.taxRate);
       edItems = inferredTax.items;
       document.getElementById('ed-tax-rate').value = String(inferredTax.taxRate);
       const taxHintEl = document.getElementById('ed-tax-auto-hint');
@@ -3748,12 +3773,14 @@
       const rate = await fetchHistoricalRate(cur, dateStr);
       document.getElementById('ed-rate').value = rate;
       updateEditorLiveCalc();
+      checkEditorDuplicateWarning();
 
       const timeNote = elapsedSec ? `耗時 ${elapsedSec} 秒 · ` : '';
+      const subtotalNote = reconciled.fixedCount > 0 ? ` · 已自動將 ${reconciled.fixedCount} 項單價乘數量換算小計` : '';
       setAiStatusBanner(
         'success',
         `✨ AI 辨識完成！已自動填入店名、日期與 ${rawItems.length} 筆品項`,
-        `${timeNote}模型：${modelUsed} · 已自動配對旅程並抓取 ${dateStr} 匯率（1 ${cur} = ${rate} TWD）`,
+        `${timeNote}模型：${modelUsed} · 分類：${resolvedCat}${subtotalNote} · 已抓取 ${dateStr} 匯率（1 ${cur} = ${rate} TWD）`,
         false,
         false
       );
@@ -3766,7 +3793,7 @@
       }
       const btn = document.getElementById('ed-ai-scan-btn');
       if (btn) btn.disabled = true;
-      setAiStatusBanner('loading', '正在極速連線 AI 服務分析收據中…', '已關閉冗餘深度思考並優化圖片大小，通常僅需 3～8 秒…');
+      setAiStatusBanner('loading', '正在極速連線 AI 服務分析收據中…', '已啟用低延遲模式並最佳化影像解析度，通常僅需 2～6 秒…');
       try {
         const { data, modelUsed, elapsedSec } = await callGeminiReceiptAI(edReceiptImgData);
         await applyAiResultToEditor(data, modelUsed, elapsedSec);
@@ -3837,6 +3864,8 @@
           const imgId = `${id}_receipt`;
           await idbPut('images', { id: imgId, dataUrl: q.dataUrl });
           const matchedTrip = findTripByDate(ai.date || todayStr());
+          const storeZh = ai.storeNameZh || ai.storeNameOriginal || ai.storeNameOrig || '未命名商店';
+          const storeOrig = ai.storeNameOriginal || ai.storeNameOrig || '';
           const mappedQueueItems = (ai.items || []).map((i) => ({
             nameZh: i.name || i.nameZh || i.itemName || i.title || i.productName || i.description || i.nameOrig || i.nameOriginal || '',
             nameOrig: i.nameOrig || i.nameOriginal || i.originalName || '',
@@ -3845,30 +3874,28 @@
             owner: frequentOwners[0] || '自己',
             taxRate: Number(i.taxRate) === 8 ? 8 : (Number(i.taxRate) === 10 ? 10 : undefined)
           }));
-          const resolvedQueueCategory = normalizeReceiptCategory(
-            ai.category,
-            `${ai.storeNameZh || ''} ${ai.storeNameOriginal || ai.storeNameOrig || ''}`,
-            mappedQueueItems
-          );
-          const inferredQueueTax = inferReceiptTaxRate(mappedQueueItems, resolvedQueueCategory, ai.taxRate);
+          const reconciledQueue = reconcileAiItemSubtotals(mappedQueueItems, Number(ai.totalAmount) || 0);
+          const resolvedQueueCat = normalizeReceiptCategory(ai.category, `${storeZh} ${storeOrig}`, reconciledQueue.items);
+          const inferredQueueTax = inferReceiptTaxRate(reconciledQueue.items, resolvedQueueCat, ai.taxRate);
           receipts.unshift({
             id, tripId: matchedTrip ? matchedTrip.id : '',
             countryCode: ai.countryCode || 'JP', currency: ai.currency || 'JPY',
-            storeNameZh: ai.storeNameZh || ai.storeNameOriginal || ai.storeNameOrig || '未命名商店',
-            storeNameOrig: ai.storeNameOriginal || ai.storeNameOrig || '', date: ai.date || todayStr(),
-            category: resolvedQueueCategory, totalAmount: Number(ai.totalAmount) || 0,
+            storeNameZh: storeZh,
+            storeNameOrig: storeOrig, date: ai.date || todayStr(),
+            category: resolvedQueueCat, totalAmount: Number(ai.totalAmount) || 0,
             exchangeRate: rate, paymentMethod: mapAiPaymentMethod(ai.paymentMethod),
             cardId: defCard?.id || '', feeRate: defCard?.feeRate ?? 1.5, cashbackRate: defCard?.cashbackRate ?? 0,
             taxMode: (ai.taxFreeEligible || ai.taxEligible) ? 'new_refund' : 'none', taxRate: inferredQueueTax.taxRate,
+            note: '',
             receiptImgId: imgId, itemImgIds: [], lowConf: ai.lowConfidenceFields || [],
             items: inferredQueueTax.items
           });
           await idbDelete('queue', q.id);
           offlineQueue = offlineQueue.filter((x) => x.id !== q.id);
           done++;
-          backupMeta.sinceCount = (Number(backupMeta.sinceCount) || 0) + 1;
         } catch (e) {}
       }
+      if (done > 0) backupMeta.sinceCount = (Number(backupMeta.sinceCount) || 0) + done;
       saveAllData();
       overlay.classList.add('hidden'); overlay.classList.remove('flex');
       document.getElementById('ai-loading-title').textContent = 'Gemini AI 正在解析收據...';
@@ -3962,24 +3989,68 @@
       });
 
       const entries = Object.entries(people).sort((a, b) => (a[0] === '自己' ? -1 : b[1].totalTwd - a[1].totalTwd));
-      document.getElementById('split-people-list').innerHTML = entries.length ? entries.map(([name, info]) => `
-        <div class="sub-card rounded-2xl p-4 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-bold t-primary">👤 ${esc(name)}</span>
-            <span class="text-base font-extrabold t-blue num">NT$${fmtNum(info.totalTwd)}</span>
+      window.__splitCache = people;
+
+      const others = entries.filter(([name]) => name !== '自己');
+      const sumBar = document.getElementById('split-summary-bar');
+      if (sumBar) {
+        if (others.length) {
+          const totalProxy = others.reduce((s, [, info]) => s + info.totalTwd, 0);
+          const unsettledProxy = others.reduce((s, [name, info]) => s + (settledOwners[name] ? 0 : info.totalTwd), 0);
+          sumBar.innerHTML = `
+            <span class="t-secondary">代購總額 <strong class="t-primary">NT$${fmtNum(totalProxy)}</strong></span>
+            <span class="${unsettledProxy > 0 ? 't-amber font-bold' : 't-green font-bold'}">${unsettledProxy > 0 ? `未收款 NT$${fmtNum(unsettledProxy)}` : '✅ 全部已結清'}</span>
+          `;
+          sumBar.classList.remove('hidden');
+        } else {
+          sumBar.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('split-people-list').innerHTML = entries.length ? entries.map(([name, info]) => {
+        const isSettled = Boolean(settledOwners[name]);
+        const safeArg = JSON.stringify(name).replace(/"/g, '&quot;');
+        return `
+        <div class="sub-card rounded-2xl p-4 space-y-2.5 ${isSettled && name !== '自己' ? 'opacity-75' : ''}">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-sm font-bold t-primary truncate">👤 ${esc(name)}</span>
+              ${name !== '自己' && isSettled ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 t-green font-bold shrink-0">✅ 已收款</span>' : ''}
+            </div>
+            <span class="text-base font-extrabold ${isSettled && name !== '自己' ? 't-green' : 't-blue'} num shrink-0">NT$${fmtNum(info.totalTwd)}</span>
           </div>
           <ul class="text-[11px] t-secondary space-y-1 list-disc pl-4">
             ${info.lines.map((l) => `<li>${esc(l)}</li>`).join('')}
           </ul>
-          ${name !== '自己' ? `<button onclick="copyLineBill('${esc(name)}', ${Math.round(info.totalTwd)}, ${JSON.stringify(info.lines).replace(/"/g, '&quot;')})" class="tactile w-full py-2 rounded-xl btn-sec t-green text-xs font-bold">📋 複製 LINE 請款單</button>` : ''}
+          ${name !== '自己' ? `
+            <div class="grid grid-cols-2 gap-2 pt-0.5">
+              <button onclick="copyLineBillByName(${safeArg})" class="tactile py-2 rounded-xl btn-sec t-green text-xs font-bold">📋 複製 LINE 請款單</button>
+              <button onclick="toggleOwnerSettled(${safeArg})" class="tactile py-2 rounded-xl ${isSettled ? 'btn-sec t-secondary' : 'bg-emerald-500 text-white'} text-xs font-bold">${isSettled ? '↩ 改為未收款' : '✓ 標記已收款'}</button>
+            </div>
+          ` : ''}
         </div>
-      `).join('') : '<p class="text-xs t-muted text-center py-6">尚無商品明細可供分帳</p>';
+      `;
+      }).join('') : '<p class="text-xs t-muted text-center py-6">尚無商品明細可供分帳</p>';
 
       openSheet('split-sheet');
     }
 
-    function copyLineBill(name, total, lines) {
-      const text = `【旅遊代購請款單 - ${name}】\n${lines.map((l) => '• ' + l).join('\n')}\n──────────────\n總計（含當日匯率與刷卡手續費）：NT$${fmtNum(total)}`;
+    function toggleOwnerSettled(name) {
+      if (!name) return;
+      if (settledOwners[name]) delete settledOwners[name];
+      else settledOwners[name] = Date.now();
+      saveAllData();
+      openSplitSheet();
+      showToast(settledOwners[name] ? `已標記「${name}」結清收款` : `已將「${name}」恢復為未收款`);
+    }
+
+    function copyLineBillByName(name) {
+      const info = window.__splitCache?.[name];
+      if (!info) return;
+      const text = `【旅遊代購請款單 - ${name}】\n${info.lines.map((l) => '• ' + l).join('\n')}\n──────────────\n總計（含當日匯率與刷卡手續費）：NT$${fmtNum(info.totalTwd)}`;
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
       const ta = document.createElement('textarea');
       ta.value = text;
       document.body.appendChild(ta);
@@ -3987,6 +4058,79 @@
       document.execCommand('copy');
       document.body.removeChild(ta);
       showToast(`已複製 ${name} 的 LINE 請款單`);
+    }
+
+    // ==================== QUICK FX CALCULATOR ====================
+    let fxCalcState = { code: 'JP', rate: 0.212 };
+    async function openFxCalcSheet() {
+      const sel = document.getElementById('fx-country');
+      sel.innerHTML = countries.filter((c) => c.currency !== 'TWD').map((c) => `<option value="${c.code}">[${c.code}] ${esc(c.name)} (${c.currency})</option>`).join('');
+      const activeT = trips.find((t) => t.id === selectedTripId);
+      const initCode = (activeT && activeT.countryCode !== 'TW') ? activeT.countryCode : 'JP';
+      if (countries.some((c) => c.code === initCode)) sel.value = initCode;
+      openSheet('fx-sheet');
+      await runFxQuickCalc(true);
+    }
+
+    async function runFxQuickCalc(fetchLive = false) {
+      const code = document.getElementById('fx-country').value || 'JP';
+      const c = getCountry(code);
+      if (fetchLive || fxCalcState.code !== code) {
+        fxCalcState.code = code;
+        fxCalcState.rate = await fetchHistoricalRate(c.currency, todayStr());
+      }
+      const rate = fxCalcState.rate || c.fallbackRate;
+      const amt = Number(document.getElementById('fx-amount').value) || 0;
+      const taxRate = Number(document.getElementById('fx-tax-mode').value) || 0;
+      const defCard = cards.find((x) => x.isDefault) || cards[0];
+      const feeRate = defCard ? (Number(defCard.feeRate) || 0) : 1.5;
+      const cbRate = defCard ? (Number(defCard.cashbackRate) || 0) : 0;
+
+      const baseTwd = amt * rate;
+      const feeTwd = baseTwd * (feeRate / 100);
+      const cardTwd = baseTwd + feeTwd;
+      const cbTwd = baseTwd * (cbRate / 100);
+      const taxRefundOrig = taxRate > 0 ? (amt - amt / (1 + taxRate / 100)) : 0;
+      const taxRefundTwd = taxRefundOrig * rate;
+      const netTwd = Math.max(0, cardTwd - cbTwd - taxRefundTwd);
+
+      document.getElementById('fx-rate-info').textContent = `1 ${c.currency} = ${rate} TWD`;
+      document.getElementById('fx-base-twd').textContent = `NT$${fmtNum(baseTwd)}`;
+      document.getElementById('fx-card-sub').textContent = defCard ? `${defCard.bank} ${defCard.name} 刷卡 (+${feeRate}% 費)` : `海外刷卡 (+${feeRate}% 費)`;
+      document.getElementById('fx-card-twd').textContent = `NT$${fmtNum(cardTwd)}`;
+      document.getElementById('fx-net-sub').textContent = `扣回饋 ${cbRate}%${taxRate > 0 ? ` + 退稅 ${taxRate}%` : ''} 淨額`;
+      document.getElementById('fx-net-twd').textContent = `NT$${fmtNum(netTwd)}`;
+    }
+
+    async function transferFxCalcToEditor() {
+      const code = document.getElementById('fx-country').value || 'JP';
+      const amt = Number(document.getElementById('fx-amount').value) || 0;
+      const taxRate = Number(document.getElementById('fx-tax-mode').value) || 0;
+      const rate = fxCalcState.rate || getCountry(code).fallbackRate;
+      const defCard = cards.find((x) => x.isDefault) || cards[0];
+      const activeT = trips.find((t) => t.id === selectedTripId);
+      closeSheet('fx-sheet');
+      await openReceiptEditor(null, {
+        tripId: activeT ? activeT.id : '',
+        countryCode: code,
+        currency: getCountry(code).currency,
+        storeNameZh: '',
+        storeNameOrig: '',
+        date: todayStr(),
+        category: '藥妝購物',
+        totalAmount: amt,
+        exchangeRate: rate,
+        paymentMethod: defCard ? '信用卡' : '現金',
+        cardId: defCard ? defCard.id : '',
+        feeRate: defCard ? defCard.feeRate : 0,
+        cashbackRate: defCard ? defCard.cashbackRate : 0,
+        taxMode: taxRate > 0 ? 'new_refund' : 'none',
+        taxRate: taxRate === 8 ? 8 : 10,
+        items: [{ nameZh: '', nameOrig: '', qty: 1, price: amt, owner: frequentOwners[0] || '自己', taxRate: taxRate === 8 ? 8 : 10 }]
+      });
+      document.getElementById('editor-title').textContent = '✏️ 匯率快算轉記帳';
+      document.getElementById('ed-rate').value = rate;
+      updateEditorLiveCalc();
     }
 
     // ==================== TRIP CRUD ====================
@@ -4043,44 +4187,7 @@
       showToast('已刪除旅程，收據已轉為未歸類');
     }
 
-    // ==================== CREDIT CARDS, COUNTRIES & FREQUENT OWNERS CRUD ====================
-    function renderSettingsOwners() {
-      const summary = document.getElementById('set-owners-summary');
-      const chipsWrap = document.getElementById('settings-owners-chips');
-      if (summary) summary.textContent = `已設定 ${frequentOwners.length} 位常用對象・點擊展開管理`;
-      if (chipsWrap) {
-        chipsWrap.innerHTML = frequentOwners.map((name, idx) => `
-          <span class="text-[11px] pl-2.5 pr-1.5 py-1 rounded-full sub-card font-medium inline-flex items-center gap-1.5">
-            <span>👤 ${esc(name)}</span>
-            ${name !== '自己' ? `<button type="button" onclick="removeFrequentOwner(${idx})" aria-label="移除 ${esc(name)}" class="w-4 h-4 rounded-full btn-sec text-[10px] font-bold flex items-center justify-center t-red">✕</button>` : ''}
-          </span>
-        `).join('');
-      }
-    }
-
-    function addFrequentOwner() {
-      const inp = document.getElementById('custom-owner-input');
-      const name = (inp?.value || '').trim();
-      if (!name) { showToast('請輸入親友暱稱'); return; }
-      if (frequentOwners.includes(name)) { showToast('名單中已有此對象'); return; }
-      frequentOwners.push(name);
-      if (inp) inp.value = '';
-      saveAllData();
-      renderSettingsOwners();
-      if (document.getElementById('editor-sheet')?.classList.contains('open')) renderEdItemsList();
-      showToast(`已新增「${name}」至常用名單`);
-    }
-
-    function removeFrequentOwner(idx) {
-      const removed = frequentOwners[idx];
-      if (!removed || removed === '自己') return;
-      frequentOwners.splice(idx, 1);
-      saveAllData();
-      renderSettingsOwners();
-      if (document.getElementById('editor-sheet')?.classList.contains('open')) renderEdItemsList();
-      showToast(`已移除「${removed}」`);
-    }
-
+    // ==================== CREDIT CARDS, COUNTRIES & OWNERS CRUD ====================
     function renderSettingsCards() {
       const defCard = cards.find((c) => c.isDefault) || cards[0];
       document.getElementById('set-cards-summary').textContent = cards.length
@@ -4090,6 +4197,8 @@
       document.getElementById('settings-countries-chips').innerHTML = countries.map((c) => `
         <span class="text-[11px] px-2.5 py-1 rounded-full sub-card font-medium inline-flex items-center gap-1">${renderCountryBadge(c.code)}<span>${esc(c.name)} (${c.currency})</span></span>
       `).join('');
+
+      renderFrequentOwners();
 
       document.getElementById('settings-cards-list').innerHTML = cards.length ? cards.map((c) => `
         <div onclick="openCardEditor('${c.id}')" class="tactile rounded-2xl sub-card p-3 flex items-center justify-between cursor-pointer">
@@ -4105,8 +4214,78 @@
           <button onclick="openCardEditor(null)" class="tactile px-4 py-2 rounded-xl bg-sky-500 text-white text-xs font-bold">＋ 新增第一張信用卡</button>
         </div>
       `;
+    }
 
-      renderSettingsOwners();
+    function renderFrequentOwners() {
+      const sumEl = document.getElementById('set-owners-summary');
+      const chipsEl = document.getElementById('settings-owners-chips');
+      if (sumEl) sumEl.textContent = `已設定 ${frequentOwners.length} 位對象（${frequentOwners.slice(0, 4).join('、')}${frequentOwners.length > 4 ? '…' : ''}）`;
+      if (!chipsEl) return;
+      chipsEl.innerHTML = frequentOwners.map((name, idx) => `
+        <span class="text-[11px] px-2.5 py-1 rounded-full sub-card font-semibold inline-flex items-center gap-1.5">
+          <span>👤 ${esc(name)}</span>
+          ${idx > 0 ? `<button type="button" onclick="removeFrequentOwner(${idx})" class="t-muted hover:t-red font-bold">✕</button>` : ''}
+        </span>
+      `).join('');
+    }
+
+    function addFrequentOwner() {
+      const inp = document.getElementById('new-owner-input');
+      const val = (inp?.value || '').trim();
+      if (!val) { showToast('請輸入親友名稱'); return; }
+      if (frequentOwners.includes(val)) { showToast('名單中已有此名稱'); return; }
+      frequentOwners.push(val);
+      inp.value = '';
+      saveAllData();
+      renderFrequentOwners();
+      showToast(`已新增代購對象「${val}」`);
+    }
+
+    function removeFrequentOwner(idx) {
+      if (idx <= 0 || !frequentOwners[idx]) return;
+      const removed = frequentOwners.splice(idx, 1)[0];
+      saveAllData();
+      renderFrequentOwners();
+      showToast(`已移除「${removed}」`);
+    }
+
+    function renderBackupReminder() {
+      const banner = document.getElementById('backup-reminder-banner');
+      if (!banner) return;
+      const now = Date.now();
+      if (backupMeta.snoozedUntil && now < backupMeta.snoozedUntil) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const daysSince = backupMeta.lastBackupAt ? Math.floor((now - backupMeta.lastBackupAt) / 86400000) : 999;
+      const needByCount = (Number(backupMeta.sinceCount) || 0) >= 15;
+      const needByDays = receipts.length >= 5 && daysSince >= 7;
+      if (!needByCount && !needByDays) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const reason = needByCount
+        ? `自上次備份後已新增 ${backupMeta.sinceCount} 筆收據`
+        : `距離上次備份已超過 ${daysSince} 天`;
+      banner.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-xs font-bold t-amber">💾 定期資料備份提醒</p>
+            <p class="text-[11px] t-secondary mt-0.5">${reason}，建議匯出一份完整 JSON 備份存至 iCloud / 檔案，避免誤清快取遺失紀錄。</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="exportJSON(true)" class="tactile flex-1 py-2 rounded-xl bg-amber-400 text-zinc-950 text-xs font-bold">⬇ 立即完整備份</button>
+          <button type="button" onclick="snoozeBackupReminder()" class="tactile px-3 py-2 rounded-xl btn-sec text-xs font-semibold t-secondary">3 天後提醒</button>
+        </div>
+      `;
+      banner.classList.remove('hidden');
+    }
+
+    function snoozeBackupReminder() {
+      backupMeta.snoozedUntil = Date.now() + 3 * 86400000;
+      saveAllData();
+      renderBackupReminder();
     }
 
     function openCardEditor(cid) {
@@ -4178,7 +4357,7 @@
       showToast(`已加入 ${code} ${name} (${currency})`);
     }
 
-    // ==================== LIGHTBOX ====================
+    // ==================== LIGHTBOX (WITH SWIPE & KEYBOARD GESTURES) ====================
     function openEditorLightbox(idx) {
       const imgs = [];
       if (edReceiptImgData) imgs.push({ dataUrl: edReceiptImgData, caption: '收據原圖' });
@@ -4219,39 +4398,36 @@
       a.click();
     }
 
-    // ==================== BACKUP REMINDER, STORAGE, EXPORT & IMPORT ====================
-    function renderBackupReminder() {
-      const banner = document.getElementById('backup-reminder-banner');
-      const desc = document.getElementById('backup-reminder-desc');
-      if (!banner || !desc) return;
-      if (receipts.length < 5) {
-        banner.classList.add('hidden');
-        return;
-      }
-      const now = Date.now();
-      if (backupMeta.snoozedUntil && now < backupMeta.snoozedUntil) {
-        banner.classList.add('hidden');
-        return;
-      }
-      const daysSince = backupMeta.lastBackupAt ? Math.floor((now - backupMeta.lastBackupAt) / 86400000) : 99;
-      const sinceCount = Number(backupMeta.sinceCount) || 0;
-      if (sinceCount >= 15 || daysSince >= 7) {
-        desc.textContent = sinceCount >= 15
-          ? `距離上次備份已新增 ${sinceCount} 筆收據，建議存一份完整 JSON 至 iCloud Drive 確保資料安全。`
-          : `已超過 ${daysSince} 天未備份（目前共 ${receipts.length} 筆收據），建議存一份備份以防換機或誤刪。`;
-        banner.classList.remove('hidden');
-      } else {
-        banner.classList.add('hidden');
-      }
+    function initLightboxGestures() {
+      const stage = document.getElementById('lb-stage');
+      if (!stage) return;
+      let sx = 0, sy = 0;
+      stage.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+      }, { passive: true });
+      stage.addEventListener('touchend', (e) => {
+        if (lbZoomed || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          navLightbox(dx < 0 ? 1 : -1);
+        } else if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.4) {
+          closeLightbox();
+        }
+      }, { passive: true });
+
+      window.addEventListener('keydown', (e) => {
+        const lb = document.getElementById('lightbox');
+        if (!lb || lb.classList.contains('hidden')) return;
+        if (e.key === 'ArrowLeft') navLightbox(-1);
+        else if (e.key === 'ArrowRight') navLightbox(1);
+        else if (e.key === 'Escape') closeLightbox();
+      });
     }
 
-    function snoozeBackupReminder() {
-      backupMeta.snoozedUntil = Date.now() + 3 * 86400000;
-      saveAllData();
-      renderBackupReminder();
-      showToast('將於 3 天後再次提醒備份');
-    }
-
+    // ==================== SETTINGS, EXPORT & IMPORT ====================
     async function updateIDBStats() {
       const badge = document.getElementById('idb-stats-badge');
       if (!badge) return;
@@ -4265,14 +4441,36 @@
       }
     }
 
+    async function cleanupOrphanImages(notify = true) {
+      try {
+        const used = new Set();
+        receipts.forEach((r) => {
+          if (r.receiptImgId) used.add(r.receiptImgId);
+          (r.itemImgIds || []).forEach((id) => used.add(id));
+        });
+        const allImgs = await idbGetAll('images');
+        let removed = 0;
+        for (const img of allImgs) {
+          if (!used.has(img.id)) {
+            await idbDelete('images', img.id);
+            removed++;
+          }
+        }
+        await updateIDBStats();
+        if (notify) showToast(removed > 0 ? `已清理 ${removed} 張未引用照片` : '目前沒有未引用的孤兒照片');
+      } catch {
+        if (notify) showToast('清理照片時發生錯誤');
+      }
+    }
+
     function exportCSV(scope) {
       const list = scope === 'current' ? getScopedReceipts() : receipts;
-      const headers = ['日期', '旅程', '國家', '商店名稱', '分類', '幣別', '原幣金額', '匯率', '付款方式', '信用卡', '手續費%', '台幣本金', '海外手續費', '最終實付台幣', '預估回饋', '預估退稅', '實質淨支出'];
+      const headers = ['日期', '旅程', '國家', '商店名稱', '分類', '幣別', '原幣金額', '匯率', '付款方式', '信用卡', '手續費%', '台幣本金', '海外手續費', '最終實付台幣', '預估回饋', '預估退稅', '實質淨支出', '備註'];
       const rows = list.map((r) => {
         const f = calcReceiptFinancials(r);
         const t = trips.find((x) => x.id === r.tripId)?.name || '未歸類';
         const cd = cards.find((x) => x.id === r.cardId);
-        return [r.date, t, getCountry(r.countryCode).name, r.storeNameZh, r.category, r.currency, r.totalAmount, r.exchangeRate, r.paymentMethod, cd ? `${cd.bank} ${cd.name}` : '', r.feeRate || 0, Math.round(f.baseTwd), Math.round(f.feeTwd), Math.round(f.billTwd), Math.round(f.cashbackTwd), Math.round(f.taxRefundTwd), Math.round(f.netTwd)];
+        return [r.date, t, getCountry(r.countryCode).name, r.storeNameZh, r.category, r.currency, r.totalAmount, r.exchangeRate, r.paymentMethod, cd ? `${cd.bank} ${cd.name}` : '', r.feeRate || 0, Math.round(f.baseTwd), Math.round(f.feeTwd), Math.round(f.billTwd), Math.round(f.cashbackTwd), Math.round(f.taxRefundTwd), Math.round(f.netTwd), r.note || ''];
       });
       const csv = '\uFEFF' + [headers, ...rows].map((row) => row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
       const a = document.createElement('a');
@@ -4283,7 +4481,7 @@
     }
 
     async function exportJSON(withPhotos) {
-      const payload = { trips, receipts, cards, countries, frequentOwners, theme, images: withPhotos ? await idbGetAll('images') : [] };
+      const payload = { trips, receipts, cards, countries, frequentOwners, settledOwners, theme, images: withPhotos ? await idbGetAll('images') : [] };
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
       a.download = `旅遊記帳備份_${withPhotos ? '含照片_' : ''}${todayStr()}.json`;
@@ -4307,16 +4505,14 @@
         if (Array.isArray(data.cards)) cards = data.cards;
         if (Array.isArray(data.countries)) countries = data.countries;
         if (Array.isArray(data.frequentOwners) && data.frequentOwners.length) frequentOwners = data.frequentOwners;
+        if (data.settledOwners && typeof data.settledOwners === 'object') settledOwners = data.settledOwners;
         if (data.theme && Array.isArray(data.theme.colors)) { theme = { ...DEFAULT_THEME, ...data.theme }; applyTheme(); syncThemeInputs(); }
         if (Array.isArray(data.images)) {
           for (const img of data.images) await idbPut('images', img);
         }
-        backupMeta.lastBackupAt = Date.now();
-        backupMeta.sinceCount = 0;
         saveAllData();
         renderAll();
         updateIDBStats();
-        renderBackupReminder();
         showToast('已成功還原備份資料');
       } catch {
         showToast('JSON 檔案格式錯誤');
@@ -4401,15 +4597,22 @@
       onScroll();
     }
 
-    function showToast(msg, undoFn = null) {
+    function showToast(msg, undoFn = null, onExpireCleanup = null) {
       const bar = document.getElementById('toast-bar');
       const msgEl = document.getElementById('toast-msg');
       const undoBtn = document.getElementById('toast-undo-btn');
       if (!bar || !msgEl) return;
 
       if (undoTimer) clearTimeout(undoTimer);
+      if (typeof undoCleanupFn === 'function') {
+        const prevCleanup = undoCleanupFn;
+        undoCleanupFn = null;
+        prevCleanup();
+      }
+
       msgEl.textContent = msg;
       undoPayload = typeof undoFn === 'function' ? undoFn : null;
+      undoCleanupFn = typeof onExpireCleanup === 'function' ? onExpireCleanup : null;
       if (undoBtn) undoBtn.classList.toggle('hidden', !undoPayload);
 
       bar.classList.remove('opacity-0', '-translate-y-2');
@@ -4419,10 +4622,16 @@
         bar.classList.add('opacity-0', '-translate-y-2');
         bar.classList.remove('opacity-100', 'translate-y-0');
         undoPayload = null;
+        if (typeof undoCleanupFn === 'function') {
+          const cleanup = undoCleanupFn;
+          undoCleanupFn = null;
+          cleanup();
+        }
       }, undoPayload ? 5000 : 3000);
     }
 
     function executeUndo() {
+      undoCleanupFn = null;
       if (typeof undoPayload === 'function') {
         const fn = undoPayload;
         undoPayload = null;

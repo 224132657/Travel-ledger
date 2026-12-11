@@ -193,6 +193,9 @@
       border: 1px solid var(--input-border);
       color: var(--text-primary);
       outline: none;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .glass-input::placeholder { color: var(--text-muted); }
@@ -203,6 +206,39 @@
     .glass-input option {
       background-color: var(--select-opt-bg);
       color: var(--select-opt-fg);
+    }
+
+    /* iOS Safari Date & Select Anti-Overflow & 44px Apple HIG Alignment */
+    select.glass-input {
+      height: 44px;
+      min-height: 44px;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+    input[type="date"].glass-input {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+      height: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      line-height: 42px;
+      text-align: left;
+    }
+    input[type="date"].glass-input::-webkit-date-and-time-value {
+      text-align: left;
+      margin: 0;
+    }
+    .grid-cols-2 {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .grid-cols-2 > * {
+      min-width: 0;
     }
 
     .tactile {
@@ -676,7 +712,7 @@
           <div onclick="toggleAcc('set-cards')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
             <div class="min-w-0">
               <h2 class="text-sm font-bold t-primary">💳 海外信用卡管理</h2>
-              <p id="set-cards-summary" class="text-[11px] t-secondary mt-0.5 truncate">共 9 張・點擊展開管理</p>
+              <p id="set-cards-summary" class="text-[11px] t-secondary mt-0.5 truncate">尚未新增信用卡・點擊展開管理</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <button onclick="event.stopPropagation(); openCardEditor(null)" class="tactile px-3 py-1.5 rounded-xl btn-sec t-blue text-xs font-bold">＋ 新增</button>
@@ -688,51 +724,79 @@
           </div>
         </div>
 
-        <!-- 2. Countries -->
+        <!-- 2. Countries & Currencies -->
         <div class="glass-card rounded-3xl p-4 sm:p-5">
           <div onclick="toggleAcc('set-countries')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
             <div class="min-w-0">
-              <h2 class="text-sm font-bold t-primary">🌏 國家與幣別管理</h2>
+              <h2 class="text-sm font-bold t-primary">🌍 國家與幣別管理</h2>
               <p id="set-countries-summary" class="text-[11px] t-secondary mt-0.5 truncate">已啟用 15 個國家・點擊展開</p>
             </div>
             <svg id="chev-set-countries" width="16" height="16" class="acc-chevron w-4 h-4 t-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
           </div>
           <div id="acc-set-countries" class="acc-body">
             <div class="acc-inner pt-3.5 space-y-3">
-              <div class="grid grid-cols-4 gap-2">
-                <input id="custom-c-code" type="text" placeholder="代碼(JP)" maxlength="2" class="px-2 py-2 rounded-xl glass-input text-center text-xs uppercase" />
-                <input id="custom-c-name" type="text" placeholder="國家名稱" class="col-span-2 px-3 py-2 rounded-xl glass-input text-xs" />
-                <input id="custom-c-cur" type="text" placeholder="幣別" maxlength="3" class="px-2 py-2 rounded-xl glass-input text-center text-xs uppercase" />
+              <div id="settings-countries-chips" class="flex flex-wrap gap-1.5"></div>
+              <div class="grid grid-cols-3 gap-2 pt-2 border-t b-glass">
+                <input id="custom-c-code" type="text" maxlength="2" placeholder="代碼(例:FR)" class="px-2.5 py-2 rounded-xl glass-input text-xs uppercase" />
+                <input id="custom-c-name" type="text" placeholder="國家名稱" class="px-2.5 py-2 rounded-xl glass-input text-xs" />
+                <input id="custom-c-cur" type="text" maxlength="3" placeholder="幣別(EUR)" class="px-2.5 py-2 rounded-xl glass-input text-xs uppercase" />
               </div>
-              <button onclick="addCustomCountry()" class="tactile w-full py-2.5 rounded-2xl btn-sec text-xs font-bold">＋ 加入國家清單</button>
-              <div id="settings-countries-chips" class="flex flex-wrap gap-1.5 pt-1"></div>
+              <button type="button" onclick="addCustomCountry()" class="tactile w-full py-2.5 rounded-2xl btn-sec t-blue text-xs font-bold">＋ 新增自訂國家與幣別</button>
             </div>
           </div>
         </div>
 
-        <!-- 3. Gemini AI API Key -->
+        <!-- 3. Cloud AI Proxy & Developer Settings -->
         <div class="glass-card rounded-3xl p-4 sm:p-5">
           <div onclick="toggleAcc('set-ai')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
             <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <h2 class="text-sm font-bold t-primary">🤖 Gemini AI 連線設定</h2>
-                <span id="set-ai-status" class="text-[10px] px-2 py-0.5 rounded-full sub-card t-green font-bold">內建可用</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-sm font-bold t-primary">🤖 AI 收據辨識服務</h2>
+                <span id="set-ai-status" class="text-[10px] px-2 py-0.5 rounded-full sub-card t-green font-bold">檢測中</span>
               </div>
-              <p class="text-[11px] t-secondary mt-0.5">API Key 設定（獨立部署於手機用）</p>
+              <p id="set-ai-subtitle" class="text-[11px] t-secondary mt-0.5 truncate">雲端安全中繼站連線狀態與每日額度</p>
             </div>
             <svg id="chev-set-ai" width="16" height="16" class="acc-chevron w-4 h-4 t-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
           </div>
           <div id="acc-set-ai" class="acc-body">
             <div class="acc-inner pt-3.5 space-y-3">
-              <p class="text-xs t-secondary leading-relaxed">在預覽環境中留空即可使用。若部署到 GitHub Pages 或 iPhone 主畫面獨立使用，請填入你的 Google AI Studio API Key（僅存於本機）。</p>
-              <div class="relative">
-                <input id="setting-apikey" type="password" placeholder="留空使用預設環境金鑰..." class="w-full pl-3.5 pr-12 py-2.5 rounded-2xl glass-input text-sm" />
-                <button onclick="toggleApiKeyVis()" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs t-secondary">顯示</button>
+              <!-- Public Mode Summary (Shown automatically when DEFAULT_AI_PROXY_URL is built-in) -->
+              <div id="ai-public-mode-box" class="hidden rounded-2xl sub-card p-3.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold t-green">☁️ 雲端 AI 辨識已內建啟用</span>
+                  <span id="ai-quota-pill" class="text-[10px] px-2 py-0.5 rounded-full btn-sec font-bold num">免填 API Key</span>
+                </div>
+                <p class="text-[11px] t-secondary leading-relaxed">所有收據辨識皆透過加密雲端中繼站處理，不需申請或填寫任何 API Key，直接拍照即可使用。</p>
+                <button type="button" onclick="testGeminiApiConnection()" class="tactile w-full py-2.5 rounded-xl btn-sec t-blue text-xs font-bold">🔌 測試雲端 AI 連線與查詢剩餘次數</button>
               </div>
-              <div class="flex gap-2">
-                <button onclick="saveApiKey()" class="tactile flex-1 py-2.5 rounded-2xl bg-sky-500 text-white text-xs font-bold">儲存金鑰</button>
-                <button onclick="clearApiKey()" class="tactile px-4 py-2.5 rounded-2xl btn-sec text-xs font-semibold">清除</button>
+
+              <!-- Proxy URL Setup (Shown when DEFAULT_AI_PROXY_URL is not hardcoded yet) -->
+              <div id="ai-proxy-setup-box" class="space-y-2.5">
+                <p class="text-xs t-secondary leading-relaxed">貼上你的 <strong class="t-primary">Cloudflare Worker 中繼站網址</strong>，即可免填 API Key 直接辨識（正式公開時建議一併寫入程式碼內的 <code class="font-mono">DEFAULT_AI_PROXY_URL</code>，讓所有用戶開箱即用）。</p>
+                <input id="setting-proxy-url" type="url" placeholder="https://travel-ai-proxy.你的帳號.workers.dev" class="w-full px-3.5 py-2.5 rounded-2xl glass-input text-xs" />
+                <div class="flex gap-2">
+                  <button type="button" onclick="saveProxyUrl()" class="tactile flex-1 py-2.5 rounded-2xl bg-sky-500 text-white text-xs font-bold">儲存中繼站</button>
+                  <button type="button" onclick="testGeminiApiConnection()" class="tactile flex-1 py-2.5 rounded-2xl sub-card t-blue text-xs font-bold">🔌 測試連線</button>
+                  <button type="button" onclick="clearProxyUrl()" class="tactile px-3.5 py-2.5 rounded-2xl btn-sec text-xs font-semibold">清除</button>
+                </div>
               </div>
+
+              <!-- Optional Advanced Fallback: Personal API Key -->
+              <details id="ai-dev-key-details" class="rounded-2xl sub-card p-3">
+                <summary class="text-[11px] font-semibold t-secondary cursor-pointer select-none">⚙️ 進階選項：改用個人 Gemini API Key（僅開發測試用）</summary>
+                <div class="pt-3 space-y-2.5">
+                  <div class="relative">
+                    <input id="setting-apikey" type="password" placeholder="貼上 AQ. 或 AIza... 開頭的 Gemini API Key" class="w-full pl-3.5 pr-14 py-2 rounded-xl glass-input text-xs" />
+                    <button type="button" onclick="toggleApiKeyVis()" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] t-secondary font-semibold">顯示</button>
+                  </div>
+                  <div class="flex gap-2">
+                    <button type="button" onclick="saveApiKey()" class="tactile flex-1 py-2 rounded-xl bg-sky-500 text-white text-xs font-bold">儲存個人金鑰</button>
+                    <button type="button" onclick="clearApiKey()" class="tactile px-3.5 py-2 rounded-xl btn-sec text-xs font-semibold">清除</button>
+                  </div>
+                </div>
+              </details>
+
+              <div id="ai-test-result" class="hidden rounded-2xl p-3 text-xs leading-relaxed"></div>
             </div>
           </div>
         </div>
@@ -826,28 +890,28 @@
         <button onclick="closeSheet('scan-action-sheet'); document.getElementById('scan-ai-camera-input').click()" class="tactile w-full p-3.5 rounded-2xl sub-card flex items-center gap-3.5 text-left">
           <span class="text-2xl">📷</span>
           <div>
-            <p class="text-sm font-bold t-blue">拍照並 AI 辨識</p>
+            <p class="text-sm font-bold t-blue">拍照並 AI 辨識收據</p>
             <p class="text-[11px] t-secondary">直接開啟相機拍攝收據，自動辨識品項與當日匯率</p>
           </div>
         </button>
         <button onclick="closeSheet('scan-action-sheet'); document.getElementById('scan-ai-gallery-input').click()" class="tactile w-full p-3.5 rounded-2xl sub-card flex items-center gap-3.5 text-left">
           <span class="text-2xl">🖼️</span>
           <div>
-            <p class="text-sm font-bold t-primary">相簿選取並 AI 辨識</p>
+            <p class="text-sm font-bold t-primary">從相簿選取收據並 AI 辨識</p>
             <p class="text-[11px] t-secondary">從手機相簿挑選已拍好的收據進行 AI 解析</p>
           </div>
         </button>
         <button onclick="closeSheet('scan-action-sheet'); document.getElementById('scan-queue-input').click()" class="tactile w-full p-3.5 rounded-2xl sub-card flex items-center gap-3.5 text-left">
-          <span class="text-2xl">📥</span>
+          <span class="text-2xl">⚡</span>
           <div>
-            <p class="text-sm font-bold t-amber">離線快拍暫存（稍後批次辨識）</p>
+            <p class="text-sm font-bold t-amber">離線快拍（先存圖稍後辨識）</p>
             <p class="text-[11px] t-secondary">訊號差時先暫存收據，回飯店再一鍵批次辨識</p>
           </div>
         </button>
         <button onclick="closeSheet('scan-action-sheet'); openReceiptEditor(null)" class="tactile w-full p-3.5 rounded-2xl btn-sec flex items-center gap-3.5 text-left">
-          <span class="text-2xl">✍️</span>
+          <span class="text-2xl">✏️</span>
           <div>
-            <p class="text-sm font-bold t-primary">手動記帳</p>
+            <p class="text-sm font-bold t-primary">手動記帳（無收據）</p>
             <p class="text-[11px] t-secondary">適用於販賣機、Suica 加值或無收據消費</p>
           </div>
         </button>
@@ -881,6 +945,9 @@
       </div>
 
       <div class="flex-1 overflow-y-auto px-5 pb-4 space-y-3.5">
+        <!-- AI Status & Diagnostic Banner -->
+        <div id="ai-status-banner" class="hidden rounded-2xl p-3.5 text-xs space-y-2 border"></div>
+
         <div id="ed-low-conf-banner" class="hidden rounded-2xl sub-card p-3 text-xs t-amber font-medium">
           ⚠️ AI 偵測到部分欄位印刷較淡或反光，已以琥珀色框線標示，請快速核對。
         </div>
@@ -896,9 +963,10 @@
           </div>
           <div id="acc-ed-photos" class="acc-body">
             <div class="acc-inner pt-3 space-y-2.5">
-              <div class="flex gap-1.5">
-                <button type="button" onclick="document.getElementById('receipt-replace-photo').click()" class="tactile text-[11px] px-2.5 py-1 rounded-lg btn-sec font-medium">更換收據照</button>
-                <button type="button" onclick="document.getElementById('item-photo-gallery').click()" class="tactile text-[11px] px-2.5 py-1 rounded-lg btn-sec font-medium">🖼️ 相簿多選物品 (最多12張)</button>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="document.getElementById('receipt-replace-photo').click()" class="tactile text-[11px] px-2.5 py-1.5 rounded-lg btn-sec font-medium">更換收據照</button>
+                <button type="button" id="ed-ai-scan-btn" onclick="triggerEditorAIRecognition()" class="tactile text-[11px] px-3 py-1.5 rounded-lg bg-sky-500 text-white font-bold shadow-sm">✨ AI 辨識收據</button>
+                <button type="button" onclick="document.getElementById('item-photo-gallery').click()" class="tactile text-[11px] px-2.5 py-1.5 rounded-lg btn-sec font-medium">🖼️ 相簿多選物品 (最多12張)</button>
               </div>
               <div id="ed-photos-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
             </div>
@@ -906,36 +974,36 @@
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
-          <div>
+          <div class="min-w-0">
             <label class="text-[11px] t-secondary block mb-1">商店名稱（繁中）</label>
             <input id="ed-store-zh" type="text" placeholder="例：松本清 新宿東口店" class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="text-[11px] t-secondary block mb-1">原店名（外文）</label>
             <input id="ed-store-orig" type="text" placeholder="例：マツモトキヨシ" class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="min-w-0 overflow-hidden">
             <label class="text-[11px] t-secondary block mb-1">消費日期</label>
-            <input id="ed-date" type="date" onchange="onEditorDateChange()" class="w-full px-3 py-2 rounded-xl glass-input text-xs num" />
+            <input id="ed-date" type="date" onchange="onEditorDateChange()" class="w-full rounded-xl glass-input text-xs num" />
           </div>
-          <div>
+          <div class="min-w-0 overflow-hidden">
             <label class="text-[11px] t-secondary block mb-1">所屬旅程</label>
-            <select id="ed-trip" class="w-full px-3 py-2 rounded-xl glass-input text-xs"></select>
+            <select id="ed-trip" class="w-full px-3 rounded-xl glass-input text-xs"></select>
           </div>
         </div>
         <div id="ed-trip-match-hint" class="hidden rounded-xl px-3 py-2 text-[11px] flex items-center justify-between gap-2"></div>
 
         <div class="grid grid-cols-2 gap-2.5">
-          <div>
+          <div class="min-w-0">
             <label class="text-[11px] t-secondary block mb-1">國家與幣別</label>
-            <select id="ed-country" onchange="onEditorCountryChange()" class="w-full px-3 py-2 rounded-xl glass-input text-xs"></select>
+            <select id="ed-country" onchange="onEditorCountryChange()" class="w-full px-3 rounded-xl glass-input text-xs"></select>
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="text-[11px] t-secondary block mb-1">消費分類</label>
-            <select id="ed-category" class="w-full px-3 py-2 rounded-xl glass-input text-xs">
+            <select id="ed-category" class="w-full px-3 rounded-xl glass-input text-xs">
               <option value="藥妝購物">💊 藥妝購物</option>
               <option value="美食餐飲">🍜 美食餐飲</option>
               <option value="服飾精品">🛍️ 服飾精品</option>
@@ -1002,33 +1070,19 @@
               <select id="ed-tax-mode" onchange="toggleEditorTaxSection(); updateEditorLiveCalc()" class="w-full px-3 py-2 rounded-xl glass-input text-xs">
                 <option value="none">一般含稅（無退稅）</option>
                 <option value="new_refund">🛂 申請出境退稅（2026 新制先付後退）</option>
-                <option value="legacy_exempt">舊制現場已免稅</option>
               </select>
               <div id="ed-tax-details" class="hidden space-y-2.5">
-                <div class="grid grid-cols-2 gap-2">
-                  <div>
-                    <label class="text-[10px] t-secondary block mb-0.5">消費稅率</label>
-                    <select id="ed-tax-rate" onchange="updateEditorLiveCalc()" class="w-full px-2.5 py-1.5 rounded-xl glass-input text-xs">
-                      <option value="10">10% 一般商品</option>
-                      <option value="8">8% 食品輕減稅率</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label class="text-[10px] t-secondary block mb-0.5">行李查驗位置</label>
-                    <select id="ed-luggage" class="w-full px-2.5 py-1.5 rounded-xl glass-input text-xs">
-                      <option value="託運行李">🧳 託運行李（先查驗再託運）</option>
-                      <option value="手提行李">🎒 手提行李（隨身帶出境）</option>
-                    </select>
-                  </div>
-                </div>
                 <div>
-                  <label class="text-[10px] t-secondary block mb-0.5">退稅進度階段</label>
-                  <select id="ed-tax-stage" class="w-full px-2.5 py-1.5 rounded-xl glass-input text-xs">
-                    <option value="1">1. 已購入含稅</option>
-                    <option value="2">2. 待海關查驗</option>
-                    <option value="3">3. 海關已驗核</option>
-                    <option value="4">4. 已完成退稅</option>
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="text-[10px] t-secondary">消費稅率（依收據內容自動判定）</label>
+                    <button type="button" onclick="autoDetectEditorTaxRate(true)" class="text-[10px] t-blue font-semibold">✨ 依品項重判</button>
+                  </div>
+                  <select id="ed-tax-rate" onchange="onEditorTaxRateChange()" class="w-full px-3 rounded-xl glass-input text-xs">
+                    <option value="10">10% 一般商品（藥妝／服飾／雜貨／酒類）</option>
+                    <option value="8">8% 食品輕減稅率（零食／飲料／生鮮外帶）</option>
+                    <option value="mixed">8%＋10% 混合計算（依各品項自動判定）</option>
                   </select>
+                  <p id="ed-tax-auto-hint" class="hidden text-[10px] t-green mt-1 px-1"></p>
                 </div>
                 <div class="rounded-xl btn-sec px-3 py-2 flex justify-between items-center text-xs">
                   <span class="t-secondary">預估出境可退稅額</span>
@@ -1284,14 +1338,14 @@
             <input id="tr-budget" type="number" placeholder="例：50000" class="w-full px-3 py-2 rounded-xl glass-input text-xs num" />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="min-w-0 overflow-hidden">
             <label class="text-[11px] t-secondary block mb-1">開始日期</label>
-            <input id="tr-start" type="date" class="w-full px-3 py-2 rounded-xl glass-input text-xs num" />
+            <input id="tr-start" type="date" class="w-full rounded-xl glass-input text-xs num" />
           </div>
-          <div>
+          <div class="min-w-0 overflow-hidden">
             <label class="text-[11px] t-secondary block mb-1">結束日期</label>
-            <input id="tr-end" type="date" class="w-full px-3 py-2 rounded-xl glass-input text-xs num" />
+            <input id="tr-end" type="date" class="w-full rounded-xl glass-input text-xs num" />
           </div>
         </div>
         <div>
@@ -1389,6 +1443,8 @@
       THEME: 'travel_ledger_theme_v4', // Fresh key for Luminous Light 5-Color Aurora default
       FX_CACHE: 'tl_v6_fx',
       API_KEY: 'tl_v6_apikey',
+      PROXY_URL: 'tl_v6_proxy_url',
+      CLIENT_ID: 'tl_v6_client_id',
       ACC: 'tl_v6_acc'
     };
 
@@ -1410,16 +1466,10 @@
       { code: 'TW', name: '台灣', currency: 'TWD', fallbackRate: 1 }
     ];
 
-    const DEFAULT_CARDS = [
-      { id: 'c_fubon_j', bank: '台北富邦', name: 'J 卡', feeRate: 1.5, cashbackRate: 3.0, cashbackCap: 600, isDefault: true },
-      { id: 'c_ubot_jihe', bank: '聯邦銀行', name: '吉鶴卡', feeRate: 1.5, cashbackRate: 4.0, cashbackCap: 1000, isDefault: false },
-      { id: 'c_esun_kuma', bank: '玉山銀行', name: '熊本熊雙幣卡', feeRate: 0, cashbackRate: 2.0, cashbackCap: 0, isDefault: false },
-      { id: 'c_cathay_cube', bank: '國泰世華', name: 'CUBE 卡', feeRate: 1.5, cashbackRate: 3.0, cashbackCap: 0, isDefault: false },
-      { id: 'c_taishin_fly', bank: '台新銀行', name: '玫瑰 Giving / FlyGo', feeRate: 1.5, cashbackRate: 3.0, cashbackCap: 3000, isDefault: false },
-      { id: 'c_dbs_eco', bank: '星展銀行', name: 'eco 永續卡', feeRate: 1.5, cashbackRate: 5.0, cashbackCap: 800, isDefault: false },
-      { id: 'c_sinopac_dual', bank: '永豐銀行', name: '幣倍卡', feeRate: 1.5, cashbackRate: 3.0, cashbackCap: 1500, isDefault: false },
-      { id: 'c_ctbc_lp', bank: '中國信託', name: 'LINE Pay 卡', feeRate: 1.5, cashbackRate: 2.8, cashbackCap: 0, isDefault: false },
-      { id: 'c_hncb_sny', bank: '華南銀行', name: 'SnY 卡', feeRate: 1.5, cashbackRate: 3.5, cashbackCap: 500, isDefault: false }
+    const DEFAULT_CARDS = [];
+    const LEGACY_DEFAULT_CARD_IDS = [
+      'c_fubon_j', 'c_ubot_jihe', 'c_esun_kuma', 'c_cathay_cube',
+      'c_taishin_fly', 'c_dbs_eco', 'c_sinopac_dual', 'c_ctbc_lp', 'c_hncb_sny'
     ];
 
     // 8 Light Luminous Multi-Color Presets + 4 Dark Aurora Presets
@@ -1492,6 +1542,9 @@
     let countries = [];
     let fxCache = {};
     let customApiKey = '';
+    let customProxyUrl = '';
+    let clientId = '';
+    let lastQuotaInfo = { limit: null, remaining: null, resetAt: '' };
     let theme = JSON.parse(JSON.stringify(DEFAULT_THEME));
     let brightnessBaseColors = null;
     let accState = { ...DEFAULT_ACC_STATE };
@@ -1685,12 +1738,51 @@
       const cashbackTwd = baseTwd * (cbRate / 100);
       let taxRefundOrig = 0;
       if (r.taxMode === 'new_refund') {
-        const tRate = Number(r.taxRate) || 10;
-        taxRefundOrig = amt - (amt / (1 + tRate / 100));
+        if (r.taxRate === 'mixed' && Array.isArray(r.items) && r.items.length > 0) {
+          const itemSum = r.items.reduce((s, it) => s + (Number(it.price) || 0), 0);
+          const rawRefund = r.items.reduce((s, it) => {
+            const p = Number(it.price) || 0;
+            const tr = Number(it.taxRate) === 8 ? 8 : 10;
+            return s + (p - p / (1 + tr / 100));
+          }, 0);
+          taxRefundOrig = itemSum > 0 && amt > 0 ? rawRefund * (amt / itemSum) : rawRefund;
+        } else {
+          const tRate = Number(r.taxRate) === 8 ? 8 : 10;
+          taxRefundOrig = amt - (amt / (1 + tRate / 100));
+        }
       }
       const taxRefundTwd = taxRefundOrig * rate;
       const netTwd = Math.max(0, billTwd - cashbackTwd - taxRefundTwd);
       return { baseTwd, feeTwd, billTwd, cashbackTwd, taxRefundOrig, taxRefundTwd, netTwd };
+    }
+
+    // ==================== AUTO TAX RATE DETECTION (8% FOOD vs 10% GENERAL) ====================
+    function inferItemTaxRate(item, category = '') {
+      if (Number(item?.taxRate) === 8) return 8;
+      if (Number(item?.taxRate) === 10) return 10;
+      const text = `${item?.nameZh || ''} ${item?.nameOrig || ''}`.toLowerCase();
+      // 10%: alcohol, medicine, cosmetics, bags, clothing, electronics, general goods
+      const general10Re = /(酒|啤酒|梅酒|清酒|燒酒|紅酒|威士忌|沙瓦|ハイボール|ビール|チューハイ|サワー|焼酎|ワイン|ウイスキー|塑膠袋|購物袋|レジ袋|袋|藥|薬|維他命|合利他命|眼藥水|貼布|止痛|感冒|面膜|化妝|口紅|洗面|乳液|精華|防曬|牙膏|牙刷|洗髮|護髮|沐浴|香氛|衣服|外套|褲|裙|鞋|襪|包包|雨傘|電器|耳機|充電器|玩具|公仔|文具|雜貨|毛巾|保溫瓶|10%|標準税率)/i;
+      if (general10Re.test(text)) return 10;
+      // 8%: reduced tax rate food, snacks, sweets, non-alcoholic drinks, takeout groceries
+      const food8Re = /(※|軽|軽減|8%|餅乾|洋芋片|巧克力|糖果|軟糖|零食|點心|伴手禮|蛋糕|布丁|麵包|吐司|飯糰|便當|三明治|沙拉|壽司|綠茶|紅茶|麥茶|烏龍茶|抹茶|咖啡|牛奶|優格|豆漿|果汁|汽水|可樂|礦泉水|飲料|泡麵|拉麵|烏龍麵|味噌|醬油|調味|昆布|海苔|水果|草莓|蘋果|冰淇淋|雪糕|起司|火腿|堅果|果乾|菓子|チョコ|グミ|クッキー|おにぎり|弁当|パン|お茶|コーヒー|牛乳|ドリンク|アイス|食品|スイーツ|キャラメル|せんべい|ポテト)/i;
+      if (food8Re.test(text)) return 8;
+      return category === '超商雜貨' ? 8 : 10;
+    }
+
+    function inferReceiptTaxRate(items = [], category = '', aiTaxRate = null) {
+      const normalizedItems = (items || []).map((it) => ({
+        ...it,
+        taxRate: inferItemTaxRate(it, category)
+      }));
+      const rates = new Set(normalizedItems.filter((it) => it.nameZh || it.nameOrig || Number(it.price) > 0).map((it) => it.taxRate));
+      if (aiTaxRate === 'mixed' || (rates.has(8) && rates.has(10))) {
+        return { taxRate: 'mixed', items: normalizedItems, reason: '偵測到同時包含 8% 食品與 10% 一般商品，已自動採混合稅率計算' };
+      }
+      if (Number(aiTaxRate) === 8 || (rates.size === 1 && rates.has(8))) {
+        return { taxRate: 8, items: normalizedItems.map((it) => ({ ...it, taxRate: 8 })), reason: '偵測為食品／零食／飲料類，已自動套用 8% 輕減稅率' };
+      }
+      return { taxRate: 10, items: normalizedItems.map((it) => ({ ...it, taxRate: 10 })), reason: '偵測為一般商品（藥妝／服飾／雜貨等），已自動套用 10% 消費稅率' };
     }
 
     function compressImageFile(file, maxSide = 1280, quality = 0.8) {
@@ -1714,6 +1806,28 @@
           img.src = reader.result;
         };
         reader.readAsDataURL(file);
+      });
+    }
+
+    // Create a lightweight high-readability copy solely for Gemini AI upload (keeps crisp 1280px original in IndexedDB)
+    function compressDataUrlForAI(dataUrl, maxSide = 960, quality = 0.68) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onerror = () => resolve(dataUrl);
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxSide || height > maxSide) {
+            if (width > height) { height = Math.round((height * maxSide) / width); width = maxSide; }
+            else { width = Math.round((width * maxSide) / height); height = maxSide; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = dataUrl;
       });
     }
 
@@ -1759,6 +1873,15 @@
     async function initApp() {
       try { countries = JSON.parse(localStorage.getItem(LS_KEYS.COUNTRIES)) || [...DEFAULT_COUNTRIES]; } catch { countries = [...DEFAULT_COUNTRIES]; }
       try { cards = JSON.parse(localStorage.getItem(LS_KEYS.CARDS)) || [...DEFAULT_CARDS]; } catch { cards = [...DEFAULT_CARDS]; }
+      // One-time cleanup of the old 9 built-in default cards while preserving any custom cards the user added
+      if (!localStorage.getItem('tl_v6_legacy_cards_cleared')) {
+        const cleaned = cards.filter((c) => !LEGACY_DEFAULT_CARD_IDS.includes(c.id));
+        if (cleaned.length !== cards.length) {
+          cards = cleaned;
+          localStorage.setItem(LS_KEYS.CARDS, JSON.stringify(cards));
+        }
+        localStorage.setItem('tl_v6_legacy_cards_cleared', '1');
+      }
       try { trips = JSON.parse(localStorage.getItem(LS_KEYS.TRIPS)) || []; } catch { trips = []; }
       try { receipts = JSON.parse(localStorage.getItem(LS_KEYS.RECEIPTS)) || []; } catch { receipts = []; }
       try { fxCache = JSON.parse(localStorage.getItem(LS_KEYS.FX_CACHE)) || {}; } catch { fxCache = {}; }
@@ -1768,10 +1891,21 @@
           theme = { ...DEFAULT_THEME, ...savedTheme };
         }
       } catch {}
-      try { const ac = JSON.parse(localStorage.getItem(LS_KEYS.ACC)); if (ac) accState = { ...DEFAULT_ACC_STATE, ...ac }; } catch {}
-
-      customApiKey = localStorage.getItem(LS_KEYS.API_KEY) || '';
-      document.getElementById('setting-apikey').value = customApiKey;
+      try {
+        const savedAcc = JSON.parse(localStorage.getItem(LS_KEYS.ACC));
+        if (savedAcc && typeof savedAcc === 'object') accState = { ...DEFAULT_ACC_STATE, ...savedAcc };
+      } catch {}
+      customApiKey = (localStorage.getItem(LS_KEYS.API_KEY) || '').trim();
+      customProxyUrl = (localStorage.getItem(LS_KEYS.PROXY_URL) || '').trim();
+      clientId = (localStorage.getItem(LS_KEYS.CLIENT_ID) || '').trim();
+      if (!clientId) {
+        clientId = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+        localStorage.setItem(LS_KEYS.CLIENT_ID, clientId);
+      }
+      const keyInput = document.getElementById('setting-apikey');
+      if (keyInput) keyInput.value = customApiKey;
+      const proxyInput = document.getElementById('setting-proxy-url');
+      if (proxyInput) proxyInput.value = customProxyUrl;
       updateAiStatusPill();
 
       try { offlineQueue = await idbGetAll('queue'); } catch { offlineQueue = []; }
@@ -2570,14 +2704,16 @@
     // ==================== RECEIPT EDITOR ====================
     async function openReceiptEditor(existingId, aiPrefill = null, prefillImgData = null) {
       editingReceiptId = existingId;
-      document.getElementById('editor-title').textContent = existingId ? '編輯收據明細' : (aiPrefill ? 'AI 辨識確認' : '手動新增消費');
-
+      document.getElementById('editor-title').textContent = existingId ? '編輯收據明細' : (aiPrefill ? '✨ 確認 AI 辨識結果' : '手動新增消費');
+      clearAiStatusBanner();
       document.getElementById('ed-trip').innerHTML = [
         '<option value="">（未歸類）</option>',
         ...trips.map((t) => `<option value="${t.id}">[${t.countryCode}] ${esc(t.name)}</option>`)
       ].join('');
       document.getElementById('ed-country').innerHTML = countries.map((c) => `<option value="${c.code}">[${c.code}] ${esc(c.name)} (${c.currency})</option>`).join('');
-      document.getElementById('ed-card-id').innerHTML = cards.map((c) => `<option value="${c.id}">${esc(c.bank)} ${esc(c.name)} (費${c.feeRate}%/回饋${c.cashbackRate}%)</option>`).join('');
+      document.getElementById('ed-card-id').innerHTML = cards.length
+        ? cards.map((c) => `<option value="${c.id}">${esc(c.bank)} ${esc(c.name)} (費${c.feeRate}%/回饋${c.cashbackRate}%)</option>`).join('')
+        : '<option value="">尚未新增信用卡（可點右上角 ＋ 新增卡片）</option>';
 
       const defCard = cards.find((c) => c.isDefault) || cards[0];
       let data = existingId ? receipts.find((r) => r.id === existingId) : null;
@@ -2612,10 +2748,10 @@
           date: todayStr(), category: '藥妝購物',
           totalAmount: '', exchangeRate: getCountry(cCode).fallbackRate,
           paymentMethod: '信用卡', cardId: defCard?.id || '',
-          feeRate: defCard?.feeRate ?? 1.5, cashbackRate: defCard?.cashbackRate ?? 3.0,
-          taxMode: 'none', taxRate: 10, taxStage: 1, luggageType: '託運行李'
+          feeRate: defCard?.feeRate ?? 1.5, cashbackRate: defCard?.cashbackRate ?? 0,
+          taxMode: 'none', taxRate: 10
         };
-        edItems = [{ nameZh: '', nameOrig: '', qty: 1, price: '', owner: '自己' }];
+        edItems = [{ nameZh: '', nameOrig: '', qty: 1, price: '', owner: '自己', taxRate: 10 }];
       }
 
       document.getElementById('ed-store-zh').value = data.storeNameZh || '';
@@ -2629,11 +2765,11 @@
       document.getElementById('ed-payment').value = data.paymentMethod || '信用卡';
       document.getElementById('ed-card-id').value = data.cardId || defCard?.id || '';
       document.getElementById('ed-fee-rate').value = data.feeRate ?? (defCard?.feeRate ?? 1.5);
-      document.getElementById('ed-cb-rate').value = data.cashbackRate ?? (defCard?.cashbackRate ?? 3.0);
-      document.getElementById('ed-tax-mode').value = data.taxMode || 'none';
-      document.getElementById('ed-tax-rate').value = data.taxRate || 10;
-      document.getElementById('ed-tax-stage').value = data.taxStage || 1;
-      document.getElementById('ed-luggage').value = data.luggageType || '託運行李';
+      document.getElementById('ed-cb-rate').value = data.cashbackRate ?? (defCard?.cashbackRate ?? 0);
+      document.getElementById('ed-tax-mode').value = data.taxMode === 'new_refund' ? 'new_refund' : 'none';
+      document.getElementById('ed-tax-rate').value = data.taxRate === 'mixed' ? 'mixed' : String(Number(data.taxRate) === 8 ? 8 : 10);
+      const taxHintEl = document.getElementById('ed-tax-auto-hint');
+      if (taxHintEl) { taxHintEl.textContent = ''; taxHintEl.classList.add('hidden'); }
 
       if (data.tripId) {
         document.getElementById('ed-trip').value = data.tripId;
@@ -2696,6 +2832,7 @@
     function onEditorCountryChange() {
       const c = getCountry(document.getElementById('ed-country').value);
       document.getElementById('ed-cur-label').textContent = c.currency;
+      renderEdItemsList();
       fetchEditorHistoricalRate(false);
     }
     function onEditorCardChange() {
@@ -2707,7 +2844,32 @@
       updateEditorLiveCalc();
     }
     function toggleEditorCardSection() { document.getElementById('ed-card-box').classList.toggle('hidden', document.getElementById('ed-payment').value !== '信用卡'); }
-    function toggleEditorTaxSection() { document.getElementById('ed-tax-details').classList.toggle('hidden', document.getElementById('ed-tax-mode').value !== 'new_refund'); }
+    function toggleEditorTaxSection() {
+      document.getElementById('ed-tax-details').classList.toggle('hidden', document.getElementById('ed-tax-mode').value !== 'new_refund');
+      renderEdItemsList();
+    }
+    function onEditorTaxRateChange() {
+      const hint = document.getElementById('ed-tax-auto-hint');
+      if (hint) hint.classList.add('hidden');
+      renderEdItemsList();
+      updateEditorLiveCalc();
+    }
+    function autoDetectEditorTaxRate(notify = false) {
+      const cat = document.getElementById('ed-category').value;
+      // Clear previous item taxRate so keywords re-evaluate cleanly
+      const cleanItems = edItems.map((it) => ({ ...it, taxRate: undefined }));
+      const inferred = inferReceiptTaxRate(cleanItems, cat, null);
+      edItems = inferred.items;
+      document.getElementById('ed-tax-rate').value = String(inferred.taxRate);
+      const hint = document.getElementById('ed-tax-auto-hint');
+      if (hint) {
+        hint.textContent = `✨ ${inferred.reason}`;
+        hint.classList.remove('hidden');
+      }
+      renderEdItemsList();
+      updateEditorLiveCalc();
+      if (notify) showToast(inferred.reason);
+    }
 
     async function fetchEditorHistoricalRate(notify) {
       const c = getCountry(document.getElementById('ed-country').value);
@@ -2719,6 +2881,7 @@
     }
 
     function updateEditorLiveCalc() {
+      const taxRateVal = document.getElementById('ed-tax-rate').value;
       const r = {
         countryCode: document.getElementById('ed-country').value,
         totalAmount: Number(document.getElementById('ed-total').value) || 0,
@@ -2727,7 +2890,8 @@
         feeRate: Number(document.getElementById('ed-fee-rate').value) || 0,
         cashbackRate: Number(document.getElementById('ed-cb-rate').value) || 0,
         taxMode: document.getElementById('ed-tax-mode').value,
-        taxRate: Number(document.getElementById('ed-tax-rate').value) || 10
+        taxRate: taxRateVal === 'mixed' ? 'mixed' : (Number(taxRateVal) === 8 ? 8 : 10),
+        items: edItems
       };
       const f = calcReceiptFinancials(r);
       document.getElementById('live-base-twd').textContent = `NT$${fmtNum(f.baseTwd)}`;
@@ -2766,9 +2930,18 @@
     async function handleReplaceReceiptPhoto(e) {
       const file = e.target.files?.[0];
       if (!file) return;
-      edReceiptImgData = await compressImageFile(file, 1280, 0.8);
-      setAccOpen('ed-photos', true, false);
-      renderEdPhotosStrip();
+      try {
+        edReceiptImgData = await compressImageFile(file, 1280, 0.82);
+        setAccOpen('ed-photos', true, false);
+        renderEdPhotosStrip();
+        const storeEmpty = !document.getElementById('ed-store-zh').value.trim();
+        const totalEmpty = !document.getElementById('ed-total').value.trim();
+        if (storeEmpty && totalEmpty) {
+          triggerEditorAIRecognition();
+        }
+      } catch (err) {
+        setAiStatusBanner('error', '圖片讀取失敗', '無法讀取或壓縮這張收據圖片，請重新拍攝或選擇其他照片。', false, false);
+      }
       e.target.value = '';
     }
 
@@ -2785,40 +2958,61 @@
     }
 
     function renderEdItemsList() {
-      document.getElementById('ed-items-list').innerHTML = edItems.map((it, i) => `
-        <div class="rounded-xl sub-card p-2.5 space-y-1.5">
-          <div class="flex items-center gap-1.5">
-            <input type="text" value="${esc(it.nameZh)}" placeholder="商品名稱" oninput="edItems[${i}].nameZh=this.value" class="flex-1 px-2.5 py-1.5 rounded-lg glass-input text-xs" />
-            <input type="number" value="${it.price}" placeholder="金額" oninput="edItems[${i}].price=Number(this.value)||0" class="w-20 px-2 py-1.5 rounded-lg glass-input text-xs text-right num" />
-            <button type="button" onclick="edItems.splice(${i},1); renderEdItemsList()" class="t-red text-xs px-1">✕</button>
+      const curLabel = getCountry(document.getElementById('ed-country')?.value || 'JP').currency;
+      const showItemTaxPill = document.getElementById('ed-tax-mode')?.value === 'new_refund' && document.getElementById('ed-tax-rate')?.value === 'mixed';
+      document.getElementById('ed-items-list').innerHTML = edItems.map((it, i) => {
+        const itRate = Number(it.taxRate) === 8 ? 8 : 10;
+        return `
+        <div class="rounded-2xl sub-card p-3 space-y-2">
+          <div class="flex items-center gap-2">
+            <input type="text" value="${esc(it.nameZh)}" placeholder="商品名稱（繁中）" oninput="edItems[${i}].nameZh=this.value" class="flex-1 min-w-0 h-9 px-3 rounded-xl glass-input text-xs font-medium" />
+            ${showItemTaxPill ? `<button type="button" onclick="toggleEdItemTaxRate(${i})" class="tactile shrink-0 px-2 h-8 rounded-xl text-[10px] font-bold ${itRate === 8 ? 'bg-emerald-500/20 t-green border border-emerald-500/40' : 'btn-sec t-secondary'}">${itRate === 8 ? '8% 食品' : '10% 一般'}</button>` : ''}
+            <button type="button" onclick="edItems.splice(${i},1); renderEdItemsList(); updateEditorLiveCalc()" aria-label="刪除此品項" class="tactile shrink-0 w-8 h-8 rounded-xl btn-sec t-red text-xs font-bold flex items-center justify-center">✕</button>
           </div>
-          <div class="flex items-center justify-between gap-2 text-[11px]">
-            <div class="flex items-center gap-1.5">
-              <span class="t-muted">數量</span>
-              <input type="number" min="1" value="${it.qty || 1}" oninput="edItems[${i}].qty=Math.max(1,Number(this.value)||1)" class="w-12 px-1.5 py-0.5 rounded-lg glass-input text-center num" />
+          ${it.nameOrig && it.nameOrig !== it.nameZh ? `<p class="text-[10px] t-muted px-1 truncate">原文：${esc(it.nameOrig)}</p>` : ''}
+          <div class="grid grid-cols-12 gap-2">
+            <div class="col-span-5 min-w-0">
+              <label class="text-[10px] t-muted block mb-0.5 whitespace-nowrap">金額 (${esc(curLabel)})</label>
+              <input type="number" step="any" value="${it.price ?? ''}" placeholder="0" oninput="edItems[${i}].price=Number(this.value)||0; updateEditorLiveCalc()" class="w-full h-9 px-2.5 rounded-xl glass-input text-xs font-bold text-right num" />
             </div>
-            <div class="flex items-center gap-1.5">
-              <span class="t-muted">歸屬人</span>
-              <input type="text" value="${esc(it.owner || '自己')}" oninput="edItems[${i}].owner=this.value" class="w-20 px-2 py-0.5 rounded-lg glass-input text-center" />
+            <div class="col-span-3 min-w-0">
+              <label class="text-[10px] t-muted block mb-0.5 whitespace-nowrap">數量</label>
+              <input type="number" min="1" value="${it.qty || 1}" oninput="edItems[${i}].qty=Math.max(1,Number(this.value)||1)" class="w-full h-9 px-2 rounded-xl glass-input text-xs text-center num" />
+            </div>
+            <div class="col-span-4 min-w-0">
+              <label class="text-[10px] t-muted block mb-0.5 whitespace-nowrap">歸屬人</label>
+              <input type="text" value="${esc(it.owner || '自己')}" placeholder="自己" oninput="edItems[${i}].owner=this.value" class="w-full h-9 px-2.5 rounded-xl glass-input text-xs text-center" />
             </div>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
-    function addEditorItemRow() { edItems.push({ nameZh: '', nameOrig: '', qty: 1, price: '', owner: '自己' }); renderEdItemsList(); }
-    function sumItemsToTotal() {
-      const s = edItems.reduce((acc, it) => acc + (Number(it.price) || 0), 0);
-      document.getElementById('ed-total').value = s;
+    function toggleEdItemTaxRate(idx) {
+      if (!edItems[idx]) return;
+      edItems[idx].taxRate = Number(edItems[idx].taxRate) === 8 ? 10 : 8;
+      renderEdItemsList();
       updateEditorLiveCalc();
     }
 
+    function addEditorItemRow() {
+      edItems.push({ nameZh: '', nameOrig: '', qty: 1, price: '', owner: '自己', taxRate: 10 });
+      renderEdItemsList();
+    }
+
+    function sumItemsToTotal() {
+      const sum = edItems.reduce((acc, it) => acc + (Number(it.price) || 0), 0);
+      document.getElementById('ed-total').value = sum;
+      updateEditorLiveCalc();
+      showToast(`已加總品項金額：${fmtNum(sum)}`);
+    }
+
     async function saveReceiptFromEditor() {
+      const id = editingReceiptId || uid('rcpt');
       const cCode = document.getElementById('ed-country').value;
       const c = getCountry(cCode);
-      const id = editingReceiptId || uid('rcpt');
-
-      let receiptImgId = null;
+      let receiptImgId = '';
       if (edReceiptImgData) {
         receiptImgId = `${id}_receipt`;
         await idbPut('images', { id: receiptImgId, dataUrl: edReceiptImgData });
@@ -2830,6 +3024,7 @@
         itemImgIds.push(pid);
       }
 
+      const taxRateVal = document.getElementById('ed-tax-rate').value;
       const rec = {
         id,
         tripId: document.getElementById('ed-trip').value || '',
@@ -2846,9 +3041,7 @@
         feeRate: Number(document.getElementById('ed-fee-rate').value) || 0,
         cashbackRate: Number(document.getElementById('ed-cb-rate').value) || 0,
         taxMode: document.getElementById('ed-tax-mode').value,
-        taxRate: Number(document.getElementById('ed-tax-rate').value) || 10,
-        taxStage: Number(document.getElementById('ed-tax-stage').value) || 1,
-        luggageType: document.getElementById('ed-luggage').value,
+        taxRate: taxRateVal === 'mixed' ? 'mixed' : (Number(taxRateVal) === 8 ? 8 : 10),
         receiptImgId,
         itemImgIds,
         lowConf: [],
@@ -2888,37 +3081,428 @@
     }
 
     // ==================== GEMINI AI RECEIPT SCANNER & OFFLINE QUEUE ====================
-    async function callGeminiReceiptAI(base64DataUrl) {
-      const base64 = base64DataUrl.split(',')[1];
-      const apiKey = customApiKey.trim();
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-      const prompt = `請分析這張海外旅遊收據，並嚴格回傳 JSON（不要包含 markdown 標記）。
-規則：
-1. 若為日本令和年份（如令和8年 / R8），請自動換算為西元年（令和元年=2019，令和8年=2026）。
-2. countryCode 請填 2 碼 ISO（如 JP, KR, TH, US, EU, TW），currency 填 3 碼 ISO（如 JPY, KRW, THB, USD, EUR, TWD）。
-3. category 限選：藥妝購物、美食餐飲、服飾精品、交通移動、住宿飯店、景點門票、超商雜貨、其他消費。
-4. paymentMethod 限選：信用卡、現金、電子支付。
-5. 若收據印刷模糊或反光不確定，將欄位名（storeName, date, totalAmount）放入 lowConfidenceFields 陣列。
-JSON 格式：
-{"countryCode":"JP","currency":"JPY","storeNameOrig":"","storeNameZh":"","date":"YYYY-MM-DD","category":"藥妝購物","totalAmount":0,"paymentMethod":"信用卡","taxEligible":false,"lowConfidenceFields":[],"items":[{"nameOrig":"","nameZh":"","qty":1,"price":0}]}`;
+    // ★ 正式公開設定：已綁定你的 Cloudflare Worker 雲端安全中繼站
+    // 更新到 GitHub Pages 後，所有用戶打開 App 即可直接拍照辨識，完全不需填寫 API Key！
+    const DEFAULT_AI_PROXY_URL = 'https://travel-ledger.jeoy4710.workers.dev';
 
-      const payload = {
-        contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: base64 } }] }],
-        generationConfig: { responseMimeType: 'application/json' }
-      };
+    // Speed-first order: Flash-Lite models extract structured receipt JSON 3-5x faster with far less 503 congestion
+    const FAST_MODEL_KEY = 'tl_v7_fast_model';
+    const ACTIVE_GEMINI_MODELS = [
+      'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
+      'gemini-2.5-flash-lite',
+      'gemini-3.6-flash',
+      'gemini-3.8-flash'
+    ];
 
-      let delay = 1000;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-        if (res.ok) {
-          const json = await res.json();
-          const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (txt) return JSON.parse(txt);
-        }
-        await new Promise((r) => setTimeout(r, delay));
-        delay *= 2;
+    function getActiveProxyUrl() {
+      const builtIn = (DEFAULT_AI_PROXY_URL || '').trim().replace(/\/+$/, '');
+      if (builtIn) return builtIn;
+      return (customProxyUrl || '').trim().replace(/\/+$/, '');
+    }
+
+    function captureQuotaHeaders(res) {
+      if (!res?.headers) return;
+      const lim = res.headers.get('X-Quota-Limit');
+      const rem = res.headers.get('X-Quota-Remaining');
+      const rst = res.headers.get('X-Quota-Reset');
+      if (lim !== null && rem !== null) {
+        lastQuotaInfo = { limit: Number(lim), remaining: Number(rem), resetAt: rst || '' };
+        const pill = document.getElementById('ai-quota-pill');
+        if (pill) pill.textContent = `今日剩餘 ${rem} / ${lim} 次`;
       }
-      throw new Error('AI 辨識失敗');
+    }
+
+    function getModelFallbackChain() {
+      const lastGood = localStorage.getItem(FAST_MODEL_KEY) || '';
+      const chain = [];
+      if (lastGood && ACTIVE_GEMINI_MODELS.includes(lastGood)) {
+        chain.push(lastGood);
+      }
+      ACTIVE_GEMINI_MODELS.forEach((m) => { if (!chain.includes(m)) chain.push(m); });
+      return chain;
+    }
+
+    // Build per-model low-latency generationConfig (minimal/zero thinking + strict JSON output)
+    function getGenerationConfigForModel(model, includeThinking = true) {
+      const cfg = {
+        temperature: 0.1,
+        responseMimeType: 'application/json'
+      };
+      if (includeThinking) {
+        if (/gemini-2\.5/i.test(model)) {
+          cfg.thinkingConfig = { thinkingBudget: 0 };
+        } else if (/gemini-3/i.test(model)) {
+          cfg.thinkingConfig = { thinkingLevel: 'minimal' };
+        } else if (/gemini-4/i.test(model)) {
+          cfg.thinkingConfig = { thinkingLevel: 'low' };
+        }
+      }
+      return cfg;
+    }
+
+    function buildGeminiRequest(model, apiKey, payload) {
+      const headers = { 'Content-Type': 'application/json' };
+      const proxyBase = getActiveProxyUrl();
+      // 若已設定 Cloudflare Worker 中繼站，優先全程走雲端代理（不送出任何 API Key）
+      if (proxyBase) {
+        if (clientId) headers['X-Client-Id'] = clientId;
+        return {
+          url: `${proxyBase}/v1beta/models/${model}:generateContent`,
+          options: { method: 'POST', headers, body: JSON.stringify(payload) }
+        };
+      }
+      const url = apiKey
+        ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
+        : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=`;
+      if (apiKey) headers['x-goog-api-key'] = apiKey;
+      return { url, options: { method: 'POST', headers, body: JSON.stringify(payload) } };
+    }
+
+    // Prevent single congested model from stalling for 45+ seconds
+    async function fetchWithTimeout(url, options, timeoutMs = 15000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // Auto-discover available multimodal generateContent models directly from user's API key (prefer Flash-Lite for speed)
+    async function discoverAvailableGeminiModels(apiKey, excludeList = []) {
+      const proxyBase = getActiveProxyUrl();
+      if (!apiKey && !proxyBase) return [];
+      try {
+        const url = proxyBase
+          ? `${proxyBase}/v1beta/models?pageSize=100`
+          : 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100';
+        const headers = proxyBase ? (clientId ? { 'X-Client-Id': clientId } : {}) : { 'x-goog-api-key': apiKey };
+        const res = await fetchWithTimeout(url, { headers }, 8000);
+        if (!res.ok) return [];
+        const json = await res.json();
+        const models = (json?.models || [])
+          .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map((m) => String(m.name || '').replace(/^models\//, ''))
+          .filter((name) => /^gemini-/i.test(name) && !/(embedding|tts|imagen|veo|audio|live|robotics|computer-use|aqa|bisheng)/i.test(name) && !excludeList.includes(name));
+        models.sort((a, b) => {
+          const score = (n) => {
+            let s = 0;
+            if (/flash-lite/i.test(n)) s += 150;
+            else if (/flash/i.test(n)) s += 100;
+            if (/3\.5/.test(n)) s += 60;
+            else if (/3\.1/.test(n)) s += 55;
+            else if (/2\.5/.test(n)) s += 50;
+            else if (/3\.6/.test(n)) s += 45;
+            else if (/3\.8/.test(n)) s += 40;
+            if (/preview|exp/i.test(n)) s -= 10;
+            return s;
+          };
+          return score(b) - score(a);
+        });
+        return models.slice(0, 6);
+      } catch {
+        return [];
+      }
+    }
+
+    function extractJsonFromGeminiResponse(json) {
+      const parts = json?.candidates?.[0]?.content?.parts || [];
+      const textParts = parts.filter((p) => !p.thought && typeof p.text === 'string').map((p) => p.text);
+      const raw = textParts.join('\n').trim();
+      if (!raw) throw new Error('EMPTY_RESPONSE: AI 未回傳任何文字內容');
+      const cleaned = raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+      const start = cleaned.indexOf('{');
+      const end = cleaned.lastIndexOf('}');
+      if (start === -1 || end === -1 || end <= start) {
+        throw new Error('JSON_PARSE_ERROR: AI 回傳格式非有效 JSON');
+      }
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+
+    function formatGeminiError(err, hasKeyOrProxy) {
+      const msg = String(err?.message || err || '');
+      const hasBuiltInProxy = Boolean((DEFAULT_AI_PROXY_URL || '').trim());
+      const hasAnyProxy = Boolean(getActiveProxyUrl());
+
+      if (msg.includes('DAILY_LIMIT_EXCEEDED')) {
+        const limText = lastQuotaInfo.limit ? `（每日上限 ${lastQuotaInfo.limit} 次）` : '';
+        return {
+          title: `今日免費 AI 辨識次數已用完${limText}`,
+          detail: '為防止系統額度遭惡意消耗，每日設有公平使用次數限制。額度將於台灣時間明日 00:00 自動重置，期間仍可手動記帳或使用離線快拍暫存收據！',
+          needKey: false
+        };
+      }
+      if (msg.includes('WORKER_KEY_MISSING')) {
+        return {
+          title: '雲端中繼站尚未設定加密金鑰',
+          detail: '請至 Cloudflare Worker 的 Settings → Variables and Secrets 新增名為 GEMINI_API_KEY 的 Secret 並重新部署。',
+          needKey: false
+        };
+      }
+      if (msg.includes('ORIGIN_NOT_ALLOWED')) {
+        return {
+          title: '此網址未列入雲端中繼站允許名單',
+          detail: '請確認 Cloudflare Worker 環境變數 ALLOWED_ORIGINS 包含目前的網頁網域（或先設為 * 進行測試）。',
+          needKey: false
+        };
+      }
+      if (!hasKeyOrProxy && (msg.includes('400') || msg.includes('401') || msg.includes('403') || msg.includes('API_KEY') || msg.includes('NO_API_KEY'))) {
+        return {
+          title: '尚未連接雲端 AI 中繼站',
+          detail: '請至「設定 → 🤖 AI 收據辨識服務」貼上你的 Cloudflare Worker 中繼站網址（或在程式碼填入 DEFAULT_AI_PROXY_URL）。',
+          needKey: !hasBuiltInProxy
+        };
+      }
+      if (msg.includes('400') || msg.includes('API_KEY_INVALID')) {
+        return {
+          title: hasAnyProxy ? '雲端中繼站內的 Gemini Key 無效（HTTP 400）' : 'API Key 無效（HTTP 400）',
+          detail: hasAnyProxy ? '請檢查 Cloudflare Worker 內的 GEMINI_API_KEY Secret 是否複製完整且未被撤銷。' : '請檢查 API Key 是否複製完整、沒有多餘空白或已被撤銷。',
+          needKey: !hasBuiltInProxy
+        };
+      }
+      if (msg.includes('403')) {
+        return { title: 'AI 服務權限不足（HTTP 403）', detail: '金鑰可能受限或未啟用 Generative Language API，請檢查設定。', needKey: !hasBuiltInProxy };
+      }
+      if (msg.includes('429')) {
+        return { title: 'AI 服務流量暫時達上限（HTTP 429）', detail: '請稍等 1 分鐘後點擊「重新 AI 辨識」，系統會自動切換可用備援模型。', needKey: false };
+      }
+      if (msg.includes('503') || msg.includes('500') || msg.includes('502') || msg.includes('504') || msg.toLowerCase().includes('high demand') || msg.toLowerCase().includes('overloaded')) {
+        return { title: 'Google AI 伺服器目前尖峰忙碌中（HTTP 503）', detail: '連線設定正常，只是目前所有備援模型剛好同時高負載，請稍候幾秒後再重試。', needKey: false };
+      }
+      if (msg.includes('404')) {
+        return { title: '找不到可用的 AI 模型（HTTP 404）', detail: '請確認中繼站網址正確，或至設定頁點擊「🔌 測試連線」自動偵測可用模型。', needKey: false };
+      }
+      if (msg.includes('Failed to fetch') || msg.includes('NetworkError') || msg.includes('AbortError')) {
+        return {
+          title: hasAnyProxy ? '無法連線至雲端 AI 中繼站' : '網路連線逾時或中斷',
+          detail: hasAnyProxy ? '請確認手機網路順暢，並檢查 Cloudflare Worker 網址是否正確且已部署上線。' : '請確認目前手機網路順暢後，點擊「重新 AI 辨識」。',
+          needKey: false
+        };
+      }
+      return { title: 'AI 辨識失敗', detail: msg.slice(0, 160), needKey: !hasKeyOrProxy && !hasBuiltInProxy };
+    }
+
+    function clearAiStatusBanner() {
+      const el = document.getElementById('ai-status-banner');
+      if (el) { el.classList.add('hidden'); el.innerHTML = ''; }
+    }
+
+    function setAiStatusBanner(type, title, detail, showSettingsBtn = false, showRetryBtn = false) {
+      const el = document.getElementById('ai-status-banner');
+      if (!el) return;
+      const styles = {
+        loading: 'sub-card border-sky-500/40 t-blue',
+        success: 'sub-card border-emerald-500/40 t-green',
+        error: 'bg-rose-500/12 border-rose-500/40 t-red'
+      };
+      el.className = `rounded-2xl p-3.5 text-xs space-y-2 border ${styles[type] || styles.loading}`;
+      const spinner = type === 'loading' ? '<span class="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin mr-1.5 align-middle"></span>' : '';
+      const actions = [];
+      if (showSettingsBtn) {
+        actions.push(`<button type="button" onclick="closeSheet('editor-sheet'); switchTab('settings'); setAccOpen('set-ai', true)" class="tactile px-3 py-1.5 rounded-xl bg-amber-400 text-zinc-950 font-bold">⚙️ 前往連線設定</button>`);
+      }
+      if (showRetryBtn) {
+        actions.push(`<button type="button" onclick="triggerEditorAIRecognition()" class="tactile px-3 py-1.5 rounded-xl bg-sky-500 text-white font-bold">🔄 重新 AI 辨識</button>`);
+      }
+      el.innerHTML = `
+        <p class="font-bold">${spinner}${esc(title)}</p>
+        ${detail ? `<p class="text-[11px] t-secondary leading-relaxed">${esc(detail)}</p>` : ''}
+        ${actions.length ? `<div class="flex flex-wrap gap-2 pt-1">${actions.join('')}</div>` : ''}
+      `;
+      el.classList.remove('hidden');
+    }
+
+    async function callGeminiReceiptAI(base64DataUrl) {
+      const t0 = performance.now();
+      const fastDataUrl = await compressDataUrlForAI(base64DataUrl, 960, 0.68);
+      const base64 = (fastDataUrl || '').replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
+      if (!base64) throw new Error('圖片資料為空，無法辨識');
+      const apiKey = (customApiKey || '').trim();
+      const prompt = `解析此旅遊收據並直接回傳純JSON：
+- 日本令和年自動轉西元(R8=2026)，date格式YYYY-MM-DD。
+- countryCode用2碼ISO(JP/KR/TH/US/EU/TW)，currency用3碼ISO(JPY/KRW/THB/USD/EUR/TWD)。
+- category限選：藥妝購物、美食餐飲、服飾精品、交通移動、住宿飯店、景點門票、超商雜貨、其他消費。
+- paymentMethod限選：credit、cash、ic、mobile。
+- totalAmount填含稅總額純數字；taxFreeEligible填是否為日本可退稅購物(boolean)。
+- 日本稅率：零食飲料食品外帶(※/軽/8%)為8，藥妝服飾雜貨酒類袋子內用為10；整張皆食品填8、皆一般填10、混合填"mixed"，並於每項item標註taxRate(8或10)。
+- items列出所有商品：繁中name、原文nameOrig、qty、price、taxRate。
+- 模糊欄位名稱(storeName/date/totalAmount)放lowConfidenceFields。
+格式：{"countryCode":"JP","currency":"JPY","storeNameOriginal":"","storeNameZh":"","date":"YYYY-MM-DD","category":"藥妝購物","totalAmount":0,"paymentMethod":"credit","taxFreeEligible":false,"taxRate":10,"lowConfidenceFields":[],"items":[{"nameOrig":"","name":"","qty":1,"price":0,"taxRate":10}]}`;
+
+      const baseContents = [{
+        parts: [
+          { text: prompt },
+          { inlineData: { mimeType: 'image/jpeg', data: base64 } }
+        ]
+      }];
+
+      const tried = [];
+      let queue = [...getModelFallbackChain()];
+      let discovered = false;
+      let lastErr = null;
+
+      while (queue.length > 0) {
+        const model = queue.shift();
+        if (tried.includes(model)) continue;
+        tried.push(model);
+        const loadingSub = document.getElementById('ai-loading-sub');
+        if (loadingSub) loadingSub.textContent = `極速模型 ${model} 解析中…`;
+
+        // Try with low/zero thinking config first; if model rejects thinkingConfig with HTTP 400, retry once without thinkingConfig
+        for (const useThinkingCfg of [true, false]) {
+          const payload = {
+            contents: baseContents,
+            generationConfig: getGenerationConfigForModel(model, useThinkingCfg)
+          };
+          const { url, options } = buildGeminiRequest(model, apiKey, payload);
+          try {
+            const res = await fetchWithTimeout(url, options, 15000);
+            captureQuotaHeaders(res);
+            if (res.ok) {
+              const json = await res.json();
+              const parsed = extractJsonFromGeminiResponse(json);
+              localStorage.setItem(FAST_MODEL_KEY, model);
+              const elapsedSec = ((performance.now() - t0) / 1000).toFixed(1);
+              return { data: parsed, modelUsed: model, elapsedSec };
+            }
+            const errText = await res.text().catch(() => '');
+            lastErr = new Error(`HTTP ${res.status} (${model}): ${errText.slice(0, 160)}`);
+            const errLower = errText.toLowerCase();
+
+            // 若是雲端中繼站回傳的每日上限或組態錯誤，立刻中止，不重複嘗試其他模型
+            if (errText.includes('DAILY_LIMIT_EXCEEDED') || errText.includes('WORKER_KEY_MISSING') || errText.includes('ORIGIN_NOT_ALLOWED')) {
+              throw lastErr;
+            }
+
+            // Retry same model without thinkingConfig if parameter isn't accepted by this model
+            if (useThinkingCfg && res.status === 400 && (errLower.includes('thinking') || errLower.includes('level') || errLower.includes('budget') || errLower.includes('invalid_argument'))) {
+              continue;
+            }
+
+            // Fallback to next model on 404, 429, 5xx, or model-specific 400
+            const shouldFallback = res.status === 404 || res.status === 429 || (res.status >= 500 && res.status < 600) || (res.status === 400 && errLower.includes('model'));
+            if (shouldFallback) {
+              if (queue.length === 0 && !discovered && (apiKey || getActiveProxyUrl())) {
+                discovered = true;
+                const extra = await discoverAvailableGeminiModels(apiKey, tried);
+                queue.push(...extra);
+              }
+              break;
+            }
+            throw lastErr;
+          } catch (e) {
+            if (e?.name === 'AbortError') {
+              lastErr = new Error(`HTTP 504 (${model}): 模型回應逾時（>15秒），已自動切換`);
+              if (queue.length === 0 && !discovered && (apiKey || getActiveProxyUrl())) {
+                discovered = true;
+                const extra = await discoverAvailableGeminiModels(apiKey, tried);
+                queue.push(...extra);
+              }
+              break;
+            }
+            lastErr = e;
+            throw lastErr;
+          }
+        }
+      }
+      throw lastErr || new Error('AI 辨識失敗');
+    }
+
+    function mapAiPaymentMethod(val) {
+      const v = String(val || '').toLowerCase();
+      if (v.includes('cash') || v.includes('現金')) return '現金';
+      if (v.includes('ic') || v.includes('mobile') || v.includes('電子') || v.includes('paypay') || v.includes('suica')) return '電子支付';
+      return '信用卡';
+    }
+
+    async function applyAiResultToEditor(ai, modelUsed, elapsedSec = null) {
+      const cCode = (ai.countryCode || 'JP').toUpperCase();
+      const validCountry = countries.some((c) => c.code === cCode) ? cCode : 'JP';
+      const cur = ai.currency || getCountry(validCountry).currency;
+      const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(ai.date || '') ? ai.date : todayStr();
+
+      document.getElementById('editor-title').textContent = '✨ 確認 AI 辨識結果';
+      document.getElementById('ed-store-zh').value = ai.storeNameZh || ai.storeNameOriginal || ai.storeNameOrig || '';
+      document.getElementById('ed-store-orig').value = ai.storeNameOriginal || ai.storeNameOrig || '';
+      document.getElementById('ed-date').value = dateStr;
+      document.getElementById('ed-country').value = validCountry;
+      document.getElementById('ed-cur-label').textContent = getCountry(validCountry).currency;
+      if (ai.category) document.getElementById('ed-category').value = ai.category;
+      document.getElementById('ed-total').value = Number(ai.totalAmount) || '';
+      document.getElementById('ed-payment').value = mapAiPaymentMethod(ai.paymentMethod);
+
+      if (ai.taxFreeEligible || ai.taxEligible) {
+        document.getElementById('ed-tax-mode').value = 'new_refund';
+        setAccOpen('ed-tax', true, false);
+      }
+
+      const rawItems = Array.isArray(ai.items) ? ai.items : [];
+      const mappedItems = rawItems.length
+        ? rawItems.map((i) => ({
+            nameZh: i.name || i.nameZh || i.itemName || i.title || i.productName || i.description || i.nameOrig || i.nameOriginal || '',
+            nameOrig: i.nameOrig || i.nameOriginal || i.originalName || '',
+            qty: Math.max(1, Number(i.qty) || 1),
+            price: Number(i.price) || 0,
+            owner: '自己',
+            taxRate: Number(i.taxRate) === 8 ? 8 : (Number(i.taxRate) === 10 ? 10 : undefined)
+          }))
+        : [{ nameZh: '', nameOrig: '', qty: 1, price: '', owner: '自己', taxRate: 10 }];
+
+      const inferredTax = inferReceiptTaxRate(mappedItems, ai.category || document.getElementById('ed-category').value, ai.taxRate);
+      edItems = inferredTax.items;
+      document.getElementById('ed-tax-rate').value = String(inferredTax.taxRate);
+      const taxHintEl = document.getElementById('ed-tax-auto-hint');
+      if (taxHintEl) {
+        taxHintEl.textContent = `✨ ${inferredTax.reason}`;
+        taxHintEl.classList.remove('hidden');
+      }
+
+      edLowConf = Array.isArray(ai.lowConfidenceFields) ? ai.lowConfidenceFields : [];
+      ['ed-store-zh', 'ed-date', 'ed-total'].forEach((id) => document.getElementById(id).classList.remove('low-conf-field'));
+      document.getElementById('ed-low-conf-banner').classList.toggle('hidden', edLowConf.length === 0);
+      if (edLowConf.includes('storeName')) document.getElementById('ed-store-zh').classList.add('low-conf-field');
+      if (edLowConf.includes('date')) document.getElementById('ed-date').classList.add('low-conf-field');
+      if (edLowConf.includes('totalAmount')) document.getElementById('ed-total').classList.add('low-conf-field');
+
+      renderEdItemsList();
+      toggleEditorCardSection();
+      toggleEditorTaxSection();
+      autoMatchEditorTrip();
+
+      const rate = await fetchHistoricalRate(cur, dateStr);
+      document.getElementById('ed-rate').value = rate;
+      updateEditorLiveCalc();
+
+      const timeNote = elapsedSec ? `耗時 ${elapsedSec} 秒 · ` : '';
+      const quotaNote = lastQuotaInfo.limit !== null ? ` · 今日剩餘 ${lastQuotaInfo.remaining}/${lastQuotaInfo.limit} 次` : '';
+      setAiStatusBanner(
+        'success',
+        `✨ AI 辨識完成！已自動填入店名、日期與 ${rawItems.length} 筆品項`,
+        `${timeNote}模型：${modelUsed}${quotaNote} · 已自動配對旅程並抓取 ${dateStr} 匯率（1 ${cur} = ${rate} TWD）`,
+        false,
+        false
+      );
+    }
+
+    async function triggerEditorAIRecognition() {
+      if (!edReceiptImgData) {
+        setAiStatusBanner('error', '尚未上傳收據照片', '請先點擊「更換收據照」拍攝或選取一張收據圖片。', false, false);
+        return;
+      }
+      const btn = document.getElementById('ed-ai-scan-btn');
+      if (btn) btn.disabled = true;
+      setAiStatusBanner('loading', '正在極速連線 AI 服務分析收據中…', '已關閉冗餘深度思考並優化圖片大小，通常僅需 3～8 秒…');
+      try {
+        const { data, modelUsed, elapsedSec } = await callGeminiReceiptAI(edReceiptImgData);
+        await applyAiResultToEditor(data, modelUsed, elapsedSec);
+      } catch (err) {
+        const info = formatGeminiError(err, Boolean((customApiKey || '').trim() || getActiveProxyUrl()));
+        setAiStatusBanner('error', info.title, info.detail, info.needKey, true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     async function handleScanForAI(e) {
@@ -2927,36 +3511,28 @@ JSON 格式：
       if (!file) return;
       const overlay = document.getElementById('ai-loading-overlay');
       overlay.classList.remove('hidden'); overlay.classList.add('flex');
+      const titleEl = document.getElementById('ai-loading-title');
+      const startMs = performance.now();
+      titleEl.textContent = '正在壓縮收據圖片…';
+      let tickTimer = null;
+      let imgData = null;
       try {
-        const imgData = await compressImageFile(file, 1280, 0.8);
-        const ai = await callGeminiReceiptAI(imgData);
-        const rate = await fetchHistoricalRate(ai.currency || 'JPY', ai.date || todayStr());
-        const defCard = cards.find((c) => c.isDefault) || cards[0];
-        const prefill = {
-          countryCode: ai.countryCode || 'JP',
-          currency: ai.currency || 'JPY',
-          storeNameZh: ai.storeNameZh || ai.storeNameOrig || '',
-          storeNameOrig: ai.storeNameOrig || '',
-          date: ai.date || todayStr(),
-          category: ai.category || '藥妝購物',
-          totalAmount: Number(ai.totalAmount) || 0,
-          exchangeRate: rate,
-          paymentMethod: ai.paymentMethod || '信用卡',
-          cardId: defCard?.id || '',
-          feeRate: defCard?.feeRate ?? 1.5,
-          cashbackRate: defCard?.cashbackRate ?? 3.0,
-          taxMode: ai.taxEligible ? 'new_refund' : 'none',
-          taxRate: 10, taxStage: 1, luggageType: '託運行李',
-          lowConfidenceFields: ai.lowConfidenceFields || [],
-          items: (ai.items || []).map((i) => ({ ...i, owner: '自己' }))
-        };
+        imgData = await compressImageFile(file, 1280, 0.82);
+        tickTimer = setInterval(() => {
+          const sec = ((performance.now() - startMs) / 1000).toFixed(1);
+          titleEl.textContent = `Gemini AI 極速解析中（${sec}s）…`;
+        }, 200);
+        const { data, modelUsed, elapsedSec } = await callGeminiReceiptAI(imgData);
+        clearInterval(tickTimer);
         overlay.classList.add('hidden'); overlay.classList.remove('flex');
-        openReceiptEditor(null, prefill, imgData);
+        await openReceiptEditor(null, null, imgData);
+        await applyAiResultToEditor(data, modelUsed, elapsedSec);
       } catch (err) {
+        clearInterval(tickTimer);
         overlay.classList.add('hidden'); overlay.classList.remove('flex');
-        showToast('AI 辨識失敗，已切換為手動輸入');
-        const imgData = await compressImageFile(file, 1280, 0.8);
-        openReceiptEditor(null, null, imgData);
+        await openReceiptEditor(null, null, imgData);
+        const info = formatGeminiError(err, Boolean((customApiKey || '').trim() || getActiveProxyUrl()));
+        setAiStatusBanner('error', info.title, info.detail, info.needKey, Boolean(imgData));
       }
     }
 
@@ -2982,23 +3558,32 @@ JSON 格式：
       for (const q of [...offlineQueue]) {
         document.getElementById('ai-loading-title').textContent = `批次辨識中 (${done + 1} / ${offlineQueue.length})...`;
         try {
-          const ai = await callGeminiReceiptAI(q.dataUrl);
+          const { data: ai } = await callGeminiReceiptAI(q.dataUrl);
           const rate = await fetchHistoricalRate(ai.currency || 'JPY', ai.date || todayStr());
           const id = uid('rcpt');
           const imgId = `${id}_receipt`;
           await idbPut('images', { id: imgId, dataUrl: q.dataUrl });
           const matchedTrip = findTripByDate(ai.date || todayStr());
+          const mappedQueueItems = (ai.items || []).map((i) => ({
+            nameZh: i.name || i.nameZh || i.itemName || i.title || i.productName || i.description || i.nameOrig || i.nameOriginal || '',
+            nameOrig: i.nameOrig || i.nameOriginal || i.originalName || '',
+            qty: Math.max(1, Number(i.qty) || 1),
+            price: Number(i.price) || 0,
+            owner: '自己',
+            taxRate: Number(i.taxRate) === 8 ? 8 : (Number(i.taxRate) === 10 ? 10 : undefined)
+          }));
+          const inferredQueueTax = inferReceiptTaxRate(mappedQueueItems, ai.category || '藥妝購物', ai.taxRate);
           receipts.unshift({
             id, tripId: matchedTrip ? matchedTrip.id : '',
             countryCode: ai.countryCode || 'JP', currency: ai.currency || 'JPY',
-            storeNameZh: ai.storeNameZh || ai.storeNameOrig || '未命名商店',
-            storeNameOrig: ai.storeNameOrig || '', date: ai.date || todayStr(),
+            storeNameZh: ai.storeNameZh || ai.storeNameOriginal || ai.storeNameOrig || '未命名商店',
+            storeNameOrig: ai.storeNameOriginal || ai.storeNameOrig || '', date: ai.date || todayStr(),
             category: ai.category || '藥妝購物', totalAmount: Number(ai.totalAmount) || 0,
-            exchangeRate: rate, paymentMethod: ai.paymentMethod || '信用卡',
-            cardId: defCard?.id || '', feeRate: defCard?.feeRate ?? 1.5, cashbackRate: defCard?.cashbackRate ?? 3.0,
-            taxMode: ai.taxEligible ? 'new_refund' : 'none', taxRate: 10, taxStage: 1, luggageType: '託運行李',
+            exchangeRate: rate, paymentMethod: mapAiPaymentMethod(ai.paymentMethod),
+            cardId: defCard?.id || '', feeRate: defCard?.feeRate ?? 1.5, cashbackRate: defCard?.cashbackRate ?? 0,
+            taxMode: (ai.taxFreeEligible || ai.taxEligible) ? 'new_refund' : 'none', taxRate: inferredQueueTax.taxRate,
             receiptImgId: imgId, itemImgIds: [], lowConf: ai.lowConfidenceFields || [],
-            items: (ai.items || []).map((i) => ({ ...i, owner: '自己' }))
+            items: inferredQueueTax.items
           });
           await idbDelete('queue', q.id);
           offlineQueue = offlineQueue.filter((x) => x.id !== q.id);
@@ -3041,36 +3626,43 @@ JSON 格式：
 
     function renderTaxFreeList() {
       const list = getScopedReceipts().filter((r) => r.taxMode === 'new_refund');
-      const stages = ['已購入含稅', '待海關查驗', '海關已驗核', '已完成退稅'];
-      document.getElementById('taxfree-list').innerHTML = list.length ? list.map((r) => {
+      if (!list.length) {
+        document.getElementById('taxfree-list').innerHTML = '<p class="text-xs t-muted text-center py-6">目前尚無標記為「2026 新制退稅」的收據</p>';
+        return;
+      }
+      const totalRefundTwd = list.reduce((s, r) => s + calcReceiptFinancials(r).taxRefundTwd, 0);
+      const summaryHtml = `
+        <div class="rounded-2xl sub-card p-3.5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] t-secondary">待出境退稅收據（${list.length} 筆）</p>
+            <p class="text-xs t-muted mt-0.5">點擊下方收據可檢視明細或調整稅率</p>
+          </div>
+          <div class="text-right num">
+            <p class="text-[10px] t-secondary">預估可退總額</p>
+            <p class="text-lg font-extrabold t-green">NT$${fmtNum(totalRefundTwd)}</p>
+          </div>
+        </div>
+      `;
+      const itemsHtml = list.map((r) => {
         const f = calcReceiptFinancials(r);
-        const st = Number(r.taxStage) || 1;
+        const taxLabel = r.taxRate === 'mixed' ? '8%+10% 混合' : (Number(r.taxRate) === 8 ? '8% 食品輕減' : '10% 一般商品');
         return `
-          <div class="sub-card rounded-2xl p-3.5 space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <p class="text-xs font-bold t-primary">${esc(r.storeNameZh)}</p>
-                <p class="text-[11px] t-secondary num">${r.date} · ${r.luggageType || '託運行李'}</p>
+          <div onclick="closeSheet('taxfree-sheet'); openReceiptEditor('${r.id}')" class="tactile sub-card rounded-2xl p-3.5 flex items-center justify-between gap-2 cursor-pointer">
+            <div class="min-w-0">
+              <p class="text-xs font-bold truncate t-primary">${esc(r.storeNameZh)}</p>
+              <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                <span class="text-[11px] t-secondary num">${r.date}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full btn-sec font-semibold">${taxLabel}</span>
               </div>
-              <span class="text-xs font-extrabold t-green num">退 NT$${fmtNum(f.taxRefundTwd)}</span>
             </div>
-            <div class="grid grid-cols-4 gap-1">
-              ${stages.map((label, i) => `
-                <button onclick="setReceiptTaxStage('${r.id}', ${i + 1})" class="tactile py-1.5 rounded-lg text-[10px] font-bold ${st >= i + 1 ? 'bg-emerald-500 text-white' : 'btn-sec t-muted'}">${i + 1}.${label}</button>
-              `).join('')}
+            <div class="text-right shrink-0 num">
+              <p class="text-xs font-extrabold t-green">退 NT$${fmtNum(f.taxRefundTwd)}</p>
+              <p class="text-[10px] t-muted">約 ${fmtNum(f.taxRefundOrig)} ${esc(r.currency)}</p>
             </div>
           </div>
         `;
-      }).join('') : '<p class="text-xs t-muted text-center py-6">目前尚無標記為「2026 新制退稅」的收據</p>';
-    }
-
-    function setReceiptTaxStage(rid, stage) {
-      const r = receipts.find((x) => x.id === rid);
-      if (!r) return;
-      r.taxStage = stage;
-      saveAllData();
-      renderTaxFreeList();
-      showToast('已更新退稅進度');
+      }).join('');
+      document.getElementById('taxfree-list').innerHTML = summaryHtml + itemsHtml;
     }
 
     // ==================== PROXY SHOPPING / SPLIT BILL ====================
@@ -3174,13 +3766,15 @@ JSON 格式：
     // ==================== CREDIT CARDS & COUNTRIES CRUD ====================
     function renderSettingsCards() {
       const defCard = cards.find((c) => c.isDefault) || cards[0];
-      document.getElementById('set-cards-summary').textContent = `共 ${cards.length} 張${defCard ? `・預設：${defCard.bank} ${defCard.name}` : ''}`;
+      document.getElementById('set-cards-summary').textContent = cards.length
+        ? `共 ${cards.length} 張${defCard ? `・預設：${defCard.bank} ${defCard.name}` : ''}`
+        : '尚未新增信用卡・點擊右上角「＋ 新增」';
       document.getElementById('set-countries-summary').textContent = `已啟用 ${countries.length} 個國家・點擊展開`;
       document.getElementById('settings-countries-chips').innerHTML = countries.map((c) => `
         <span class="text-[11px] px-2.5 py-1 rounded-full sub-card font-medium inline-flex items-center gap-1">${renderCountryBadge(c.code)}<span>${esc(c.name)} (${c.currency})</span></span>
       `).join('');
 
-      document.getElementById('settings-cards-list').innerHTML = cards.map((c) => `
+      document.getElementById('settings-cards-list').innerHTML = cards.length ? cards.map((c) => `
         <div onclick="openCardEditor('${c.id}')" class="tactile rounded-2xl sub-card p-3 flex items-center justify-between cursor-pointer">
           <div>
             <p class="text-xs font-bold t-primary">${esc(c.bank)} ${esc(c.name)} ${c.isDefault ? '<span class="text-[10px] t-blue">★預設</span>' : ''}</p>
@@ -3188,7 +3782,12 @@ JSON 格式：
           </div>
           <span class="text-xs t-muted">編輯 ›</span>
         </div>
-      `).join('');
+      `).join('') : `
+        <div class="rounded-2xl sub-card p-5 text-center space-y-2.5">
+          <p class="text-xs t-secondary">目前尚未新增任何海外信用卡</p>
+          <button onclick="openCardEditor(null)" class="tactile px-4 py-2 rounded-xl bg-sky-500 text-white text-xs font-bold">＋ 新增第一張信用卡</button>
+        </div>
+      `;
     }
 
     function openCardEditor(cid) {
@@ -3223,6 +3822,11 @@ JSON 格式：
       saveAllData();
       closeSheet('card-sheet');
       renderAll();
+      if (document.getElementById('editor-sheet').classList.contains('open')) {
+        document.getElementById('ed-card-id').innerHTML = cards.map((c) => `<option value="${c.id}">${esc(c.bank)} ${esc(c.name)} (費${c.feeRate}%/回饋${c.cashbackRate}%)</option>`).join('');
+        document.getElementById('ed-card-id').value = rec.id;
+        onEditorCardChange();
+      }
       showToast('已儲存信用卡');
     }
 
@@ -3232,6 +3836,12 @@ JSON 格式：
       saveAllData();
       closeSheet('card-sheet');
       renderAll();
+      if (document.getElementById('editor-sheet').classList.contains('open')) {
+        document.getElementById('ed-card-id').innerHTML = cards.length
+          ? cards.map((c) => `<option value="${c.id}">${esc(c.bank)} ${esc(c.name)} (費${c.feeRate}%/回饋${c.cashbackRate}%)</option>`).join('')
+          : '<option value="">尚未新增信用卡（可點右上角 ＋ 新增卡片）</option>';
+        onEditorCardChange();
+      }
       showToast('已刪除信用卡');
     }
 
@@ -3293,24 +3903,170 @@ JSON 格式：
     // ==================== SETTINGS, EXPORT & IMPORT ====================
     function updateAiStatusPill() {
       const el = document.getElementById('set-ai-status');
-      if (customApiKey.trim()) {
-        el.textContent = '自訂 Key 已設定';
-        el.className = 'text-[10px] px-2 py-0.5 rounded-full sub-card t-blue font-bold';
-      } else {
-        el.textContent = '內建可用';
+      const sub = document.getElementById('set-ai-subtitle');
+      const pubBox = document.getElementById('ai-public-mode-box');
+      const setupBox = document.getElementById('ai-proxy-setup-box');
+      const devDetails = document.getElementById('ai-dev-key-details');
+      const hasBuiltIn = Boolean((DEFAULT_AI_PROXY_URL || '').trim());
+      const activeProxy = getActiveProxyUrl();
+
+      if (pubBox) pubBox.classList.toggle('hidden', !hasBuiltIn);
+      if (setupBox) setupBox.classList.toggle('hidden', hasBuiltIn);
+      if (devDetails) devDetails.classList.toggle('hidden', hasBuiltIn);
+
+      if (hasBuiltIn) {
+        el.textContent = '☁️ 雲端 AI 已就緒';
         el.className = 'text-[10px] px-2 py-0.5 rounded-full sub-card t-green font-bold';
+        if (sub) sub.textContent = '免填 API Key・直接拍照即可 AI 辨識';
+      } else if (activeProxy) {
+        el.textContent = '☁️ 中繼站已連線';
+        el.className = 'text-[10px] px-2 py-0.5 rounded-full sub-card t-green font-bold';
+        if (sub) sub.textContent = '已使用 Cloudflare Worker 雲端安全代理';
+      } else if (customApiKey.trim()) {
+        el.textContent = '個人 Key 模式';
+        el.className = 'text-[10px] px-2 py-0.5 rounded-full sub-card t-blue font-bold';
+        if (sub) sub.textContent = '使用本機個人 Gemini API Key';
+      } else {
+        el.textContent = '尚未連接中繼站';
+        el.className = 'text-[10px] px-2 py-0.5 rounded-full sub-card t-amber font-bold';
+        if (sub) sub.textContent = '請貼上 Cloudflare Worker 網址即可免填 Key';
       }
     }
     function toggleApiKeyVis() { const el = document.getElementById('setting-apikey'); el.type = el.type === 'password' ? 'text' : 'password'; }
-    function saveApiKey() { customApiKey = document.getElementById('setting-apikey').value.trim(); localStorage.setItem(LS_KEYS.API_KEY, customApiKey); updateAiStatusPill(); showToast('已儲存 API Key'); }
-    function clearApiKey() { customApiKey = ''; document.getElementById('setting-apikey').value = ''; localStorage.removeItem(LS_KEYS.API_KEY); updateAiStatusPill(); showToast('已清除 API Key'); }
+    function saveProxyUrl() {
+      const raw = (document.getElementById('setting-proxy-url')?.value || '').trim().replace(/\/+$/, '');
+      if (raw && !/^https?:\/\//i.test(raw)) {
+        showToast('請輸入 https:// 開頭的完整 Worker 網址');
+        return;
+      }
+      customProxyUrl = raw;
+      localStorage.setItem(LS_KEYS.PROXY_URL, customProxyUrl);
+      updateAiStatusPill();
+      showToast(customProxyUrl ? '已儲存雲端中繼站網址' : '已清除中繼站網址');
+    }
+    function clearProxyUrl() {
+      customProxyUrl = '';
+      const el = document.getElementById('setting-proxy-url');
+      if (el) el.value = '';
+      localStorage.removeItem(LS_KEYS.PROXY_URL);
+      updateAiStatusPill();
+      showToast('已清除中繼站網址');
+    }
+    function saveApiKey() { customApiKey = document.getElementById('setting-apikey').value.trim(); localStorage.setItem(LS_KEYS.API_KEY, customApiKey); updateAiStatusPill(); showToast('已儲存個人 API Key'); }
+    function clearApiKey() { customApiKey = ''; document.getElementById('setting-apikey').value = ''; localStorage.removeItem(LS_KEYS.API_KEY); updateAiStatusPill(); showToast('已清除個人 API Key'); }
+
+    async function testGeminiApiConnection() {
+      const box = document.getElementById('ai-test-result');
+      const keyInput = document.getElementById('setting-apikey');
+      if (keyInput) {
+        customApiKey = keyInput.value.trim();
+        localStorage.setItem(LS_KEYS.API_KEY, customApiKey);
+      }
+      const proxyInput = document.getElementById('setting-proxy-url');
+      if (proxyInput && !(DEFAULT_AI_PROXY_URL || '').trim()) {
+        customProxyUrl = proxyInput.value.trim().replace(/\/+$/, '');
+        localStorage.setItem(LS_KEYS.PROXY_URL, customProxyUrl);
+      }
+      updateAiStatusPill();
+
+      const activeProxy = getActiveProxyUrl();
+      box.className = 'rounded-2xl p-3 text-xs sub-card t-blue';
+      box.textContent = activeProxy ? '⏳ 正在測試雲端中繼站與查詢今日剩餘次數…' : '⏳ 正在測試 Gemini API 連線與偵測可用模型…';
+      box.classList.remove('hidden');
+
+      // 若使用 Cloudflare Worker，先呼叫 /health 檢查密鑰狀態與今日剩餘次數（不消耗掃描額度）
+      if (activeProxy) {
+        try {
+          const hRes = await fetchWithTimeout(`${activeProxy}/health`, { headers: clientId ? { 'X-Client-Id': clientId } : {} }, 8000);
+          captureQuotaHeaders(hRes);
+          if (hRes.ok) {
+            const hJson = await hRes.json().catch(() => null);
+            if (hJson && hJson.keyConfigured === false) {
+              throw new Error('WORKER_KEY_MISSING: 尚未設定 GEMINI_API_KEY');
+            }
+          }
+        } catch (e) {
+          if (String(e?.message || '').includes('WORKER_KEY_MISSING')) {
+            const info = formatGeminiError(e, true);
+            box.className = 'rounded-2xl p-3 text-xs bg-rose-500/12 border border-rose-500/40 t-red';
+            box.innerHTML = `<strong>❌ ${esc(info.title)}</strong><br><span class="t-secondary">${esc(info.detail)}</span>`;
+            return;
+          }
+        }
+      }
+
+      const tried = [];
+      let queue = [...getModelFallbackChain()];
+      let discovered = false;
+      let lastErr = null;
+
+      while (queue.length > 0) {
+        const model = queue.shift();
+        if (tried.includes(model)) continue;
+        tried.push(model);
+        box.textContent = `⏳ 正在測試極速模型 ${model} 連線狀態…`;
+        const t0 = performance.now();
+        try {
+          const { url, options } = buildGeminiRequest(model, customApiKey, {
+            contents: [{ parts: [{ text: 'Reply OK' }] }],
+            generationConfig: { temperature: 0 }
+          });
+          const res = await fetchWithTimeout(url, options, 10000);
+          captureQuotaHeaders(res);
+          if (res.ok) {
+            localStorage.setItem(FAST_MODEL_KEY, model);
+            const sec = ((performance.now() - t0) / 1000).toFixed(1);
+            box.className = 'rounded-2xl p-3 text-xs sub-card t-green font-bold';
+            const modeText = activeProxy ? '雲端中繼站連線成功！' : 'API 連線成功！';
+            const quotaText = lastQuotaInfo.limit !== null ? ` · 今日剩餘額度 ${lastQuotaInfo.remaining} / ${lastQuotaInfo.limit} 次` : '';
+            box.textContent = `✅ ${modeText}（模型：${model}，回應 ${sec} 秒${quotaText}）現在可以直接拍照辨識收據了。`;
+            return;
+          }
+          const txt = await res.text().catch(() => '');
+          lastErr = new Error(`HTTP ${res.status} (${model}): ${txt.slice(0, 160)}`);
+          if (txt.includes('DAILY_LIMIT_EXCEEDED') || txt.includes('WORKER_KEY_MISSING') || txt.includes('ORIGIN_NOT_ALLOWED')) {
+            break;
+          }
+          const shouldFallback = res.status === 404 || res.status === 429 || (res.status >= 500 && res.status < 600) || (res.status === 400 && txt.toLowerCase().includes('model'));
+          if (shouldFallback) {
+            if (queue.length === 0 && !discovered && (customApiKey || activeProxy)) {
+              discovered = true;
+              const extra = await discoverAvailableGeminiModels(customApiKey, tried);
+              queue.push(...extra);
+            }
+            continue;
+          }
+          break;
+        } catch (e) {
+          if (e?.name === 'AbortError') {
+            lastErr = new Error(`HTTP 504 (${model}): 測試逾時（>10秒）`);
+            if (queue.length === 0 && !discovered && (customApiKey || activeProxy)) {
+              discovered = true;
+              const extra = await discoverAvailableGeminiModels(customApiKey, tried);
+              queue.push(...extra);
+            }
+            continue;
+          }
+          lastErr = e;
+          break;
+        }
+      }
+      const info = formatGeminiError(lastErr, Boolean(customApiKey || activeProxy));
+      box.className = 'rounded-2xl p-3 text-xs bg-rose-500/12 border border-rose-500/40 t-red';
+      box.innerHTML = `<strong>❌ ${esc(info.title)}</strong><br><span class="t-secondary">${esc(info.detail)}</span>`;
+    }
 
     async function updateIDBStats() {
+      const badge = document.getElementById('idb-stats-badge');
+      if (!badge) return;
       try {
         const imgs = await idbGetAll('images');
         const bytes = imgs.reduce((s, x) => s + (x.dataUrl ? x.dataUrl.length * 0.75 : 0), 0);
-        document.getElementById('idb-stats-badge').textContent = `${receipts.length} 筆收據 · ${imgs.length} 張照片 (${(bytes / 1048576).toFixed(2)} MB)`;
-      } catch {}
+        const mb = (bytes / (1024 * 1024)).toFixed(2);
+        badge.textContent = `已儲存 ${imgs.length} 張照片・約 ${mb} MB`;
+      } catch {
+        badge.textContent = '本機圖片儲存庫已就緒';
+      }
     }
 
     function exportCSV(scope) {

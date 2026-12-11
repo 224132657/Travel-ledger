@@ -746,58 +746,20 @@
           </div>
         </div>
 
-        <!-- 3. Cloud AI Proxy & Developer Settings -->
-        <div class="glass-card rounded-3xl p-4 sm:p-5">
-          <div onclick="toggleAcc('set-ai')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+        <!-- 3. Daily AI Scan Quota (Auto-synced from Cloud Proxy) -->
+        <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <h2 class="text-sm font-bold t-primary">🤖 AI 收據辨識服務</h2>
-                <span id="set-ai-status" class="text-[10px] px-2 py-0.5 rounded-full sub-card t-green font-bold">檢測中</span>
-              </div>
-              <p id="set-ai-subtitle" class="text-[11px] t-secondary mt-0.5 truncate">雲端安全中繼站連線狀態與每日額度</p>
+              <h2 class="text-sm font-bold t-primary">✨ 今日 AI 辨識剩餘次數</h2>
+              <p id="ai-quota-reset-text" class="text-[11px] t-secondary mt-0.5 truncate">每日 00:00（台灣時間）自動重置</p>
             </div>
-            <svg id="chev-set-ai" width="16" height="16" class="acc-chevron w-4 h-4 t-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="ai-quota-display" class="text-lg font-extrabold t-blue num">-- / --</span>
+              <button type="button" onclick="refreshCloudQuota(true)" aria-label="重新整理剩餘次數" class="tactile w-8 h-8 rounded-full btn-sec flex items-center justify-center text-xs t-secondary">↻</button>
+            </div>
           </div>
-          <div id="acc-set-ai" class="acc-body">
-            <div class="acc-inner pt-3.5 space-y-3">
-              <!-- Public Mode Summary (Shown automatically when DEFAULT_AI_PROXY_URL is built-in) -->
-              <div id="ai-public-mode-box" class="hidden rounded-2xl sub-card p-3.5 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-bold t-green">☁️ 雲端 AI 辨識已內建啟用</span>
-                  <span id="ai-quota-pill" class="text-[10px] px-2 py-0.5 rounded-full btn-sec font-bold num">免填 API Key</span>
-                </div>
-                <p class="text-[11px] t-secondary leading-relaxed">所有收據辨識皆透過加密雲端中繼站處理，不需申請或填寫任何 API Key，直接拍照即可使用。</p>
-                <button type="button" onclick="testGeminiApiConnection()" class="tactile w-full py-2.5 rounded-xl btn-sec t-blue text-xs font-bold">🔌 測試雲端 AI 連線與查詢剩餘次數</button>
-              </div>
-
-              <!-- Proxy URL Setup (Shown when DEFAULT_AI_PROXY_URL is not hardcoded yet) -->
-              <div id="ai-proxy-setup-box" class="space-y-2.5">
-                <p class="text-xs t-secondary leading-relaxed">貼上你的 <strong class="t-primary">Cloudflare Worker 中繼站網址</strong>，即可免填 API Key 直接辨識（正式公開時建議一併寫入程式碼內的 <code class="font-mono">DEFAULT_AI_PROXY_URL</code>，讓所有用戶開箱即用）。</p>
-                <input id="setting-proxy-url" type="url" placeholder="https://travel-ai-proxy.你的帳號.workers.dev" class="w-full px-3.5 py-2.5 rounded-2xl glass-input text-xs" />
-                <div class="flex gap-2">
-                  <button type="button" onclick="saveProxyUrl()" class="tactile flex-1 py-2.5 rounded-2xl bg-sky-500 text-white text-xs font-bold">儲存中繼站</button>
-                  <button type="button" onclick="testGeminiApiConnection()" class="tactile flex-1 py-2.5 rounded-2xl sub-card t-blue text-xs font-bold">🔌 測試連線</button>
-                  <button type="button" onclick="clearProxyUrl()" class="tactile px-3.5 py-2.5 rounded-2xl btn-sec text-xs font-semibold">清除</button>
-                </div>
-              </div>
-
-              <!-- Optional Advanced Fallback: Personal API Key -->
-              <details id="ai-dev-key-details" class="rounded-2xl sub-card p-3">
-                <summary class="text-[11px] font-semibold t-secondary cursor-pointer select-none">⚙️ 進階選項：改用個人 Gemini API Key（僅開發測試用）</summary>
-                <div class="pt-3 space-y-2.5">
-                  <div class="relative">
-                    <input id="setting-apikey" type="password" placeholder="貼上 AQ. 或 AIza... 開頭的 Gemini API Key" class="w-full pl-3.5 pr-14 py-2 rounded-xl glass-input text-xs" />
-                    <button type="button" onclick="toggleApiKeyVis()" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] t-secondary font-semibold">顯示</button>
-                  </div>
-                  <div class="flex gap-2">
-                    <button type="button" onclick="saveApiKey()" class="tactile flex-1 py-2 rounded-xl bg-sky-500 text-white text-xs font-bold">儲存個人金鑰</button>
-                    <button type="button" onclick="clearApiKey()" class="tactile px-3.5 py-2 rounded-xl btn-sec text-xs font-semibold">清除</button>
-                  </div>
-                </div>
-              </details>
-
-              <div id="ai-test-result" class="hidden rounded-2xl p-3 text-xs leading-relaxed"></div>
-            </div>
+          <div class="h-2 rounded-full btn-sec overflow-hidden">
+            <div id="ai-quota-bar" class="h-full bg-sky-500 rounded-full transition-all duration-500" style="width:100%"></div>
           </div>
         </div>
 
@@ -1520,7 +1482,7 @@
 
     const DEFAULT_ACC_STATE = {
       'ov-cards': true, 'ov-cats': true, 'ov-countries': false,
-      'set-cards': false, 'set-countries': false, 'set-ai': false, 'set-export': false, 'set-pwa': false,
+      'set-cards': false, 'set-countries': false, 'set-export': false, 'set-pwa': false,
       'past-trips': false, 'detail-filters': false, 'tf-calc': false
     };
 
@@ -1902,11 +1864,6 @@
         clientId = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
         localStorage.setItem(LS_KEYS.CLIENT_ID, clientId);
       }
-      const keyInput = document.getElementById('setting-apikey');
-      if (keyInput) keyInput.value = customApiKey;
-      const proxyInput = document.getElementById('setting-proxy-url');
-      if (proxyInput) proxyInput.value = customProxyUrl;
-      updateAiStatusPill();
 
       try { offlineQueue = await idbGetAll('queue'); } catch { offlineQueue = []; }
 
@@ -1917,6 +1874,7 @@
       applyAllAccStates();
       renderAll();
       updateIDBStats();
+      refreshCloudQuota(false);
     }
 
     // ==================== ACCORDION ENGINE ====================
@@ -2208,58 +2166,9 @@
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (tab === 'details') renderDetails();
-      if (tab === 'settings') updateIDBStats();
-    }
-
-    function openSheet(id) {
-      document.getElementById(id).classList.add('open');
-      document.getElementById('app-shell').classList.add('sheet-open');
-    }
-
-    function closeSheet(id) {
-      document.getElementById(id).classList.remove('open');
-      const anyOpen = Array.from(document.querySelectorAll('.sheet-backdrop')).some((el) => el.classList.contains('open'));
-      if (!anyOpen) document.getElementById('app-shell').classList.remove('sheet-open');
-    }
-
-    function initSwipeToDismiss() {
-      document.querySelectorAll('.sheet-backdrop').forEach((backdrop) => {
-        const panel = backdrop.querySelector('.sheet-panel');
-        const grabber = backdrop.querySelector('.sheet-grabber');
-        if (!panel || !grabber) return;
-        let startY = 0, dy = 0;
-        grabber.addEventListener('touchstart', (e) => { startY = e.touches[0].clientY; dy = 0; panel.style.transition = 'none'; }, { passive: true });
-        grabber.addEventListener('touchmove', (e) => { dy = Math.max(0, e.touches[0].clientY - startY); panel.style.transform = `translateY(${dy}px)`; }, { passive: true });
-        grabber.addEventListener('touchend', () => { panel.style.transition = ''; panel.style.transform = ''; if (dy > 90) closeSheet(backdrop.id); });
-      });
-    }
-
-    function initScrollCollapse() {
-      const nav = document.getElementById('top-nav');
-      window.addEventListener('scroll', () => nav.classList.toggle('scrolled', window.scrollY > 24), { passive: true });
-    }
-
-    // ==================== TOAST & UNDO ====================
-    function showToast(msg, undoFn = null) {
-      clearTimeout(undoTimer);
-      undoPayload = undoFn;
-      document.getElementById('toast-msg').textContent = msg;
-      document.getElementById('toast-undo-btn').classList.toggle('hidden', !undoFn);
-      const bar = document.getElementById('toast-bar');
-      bar.style.opacity = '1';
-      bar.style.transform = 'translate(-50%, 6px)';
-      undoTimer = setTimeout(() => {
-        bar.style.opacity = '0';
-        bar.style.transform = 'translate(-50%, -10px)';
-        undoPayload = null;
-      }, undoFn ? 5000 : 2600);
-    }
-
-    function executeUndo() {
-      if (typeof undoPayload === 'function') {
-        undoPayload();
-        undoPayload = null;
-        showToast('已復原');
+      if (tab === 'settings') {
+        updateIDBStats();
+        refreshCloudQuota(false);
       }
     }
 
@@ -3108,8 +3017,7 @@
       const rst = res.headers.get('X-Quota-Reset');
       if (lim !== null && rem !== null) {
         lastQuotaInfo = { limit: Number(lim), remaining: Number(rem), resetAt: rst || '' };
-        const pill = document.getElementById('ai-quota-pill');
-        if (pill) pill.textContent = `今日剩餘 ${rem} / ${lim} 次`;
+        renderAiQuotaUI();
       }
     }
 
@@ -3300,9 +3208,6 @@
       el.className = `rounded-2xl p-3.5 text-xs space-y-2 border ${styles[type] || styles.loading}`;
       const spinner = type === 'loading' ? '<span class="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin mr-1.5 align-middle"></span>' : '';
       const actions = [];
-      if (showSettingsBtn) {
-        actions.push(`<button type="button" onclick="closeSheet('editor-sheet'); switchTab('settings'); setAccOpen('set-ai', true)" class="tactile px-3 py-1.5 rounded-xl bg-amber-400 text-zinc-950 font-bold">⚙️ 前往連線設定</button>`);
-      }
       if (showRetryBtn) {
         actions.push(`<button type="button" onclick="triggerEditorAIRecognition()" class="tactile px-3 py-1.5 rounded-xl bg-sky-500 text-white font-bold">🔄 重新 AI 辨識</button>`);
       }
@@ -3901,159 +3806,65 @@
     }
 
     // ==================== SETTINGS, EXPORT & IMPORT ====================
-    function updateAiStatusPill() {
-      const el = document.getElementById('set-ai-status');
-      const sub = document.getElementById('set-ai-subtitle');
-      const pubBox = document.getElementById('ai-public-mode-box');
-      const setupBox = document.getElementById('ai-proxy-setup-box');
-      const devDetails = document.getElementById('ai-dev-key-details');
-      const hasBuiltIn = Boolean((DEFAULT_AI_PROXY_URL || '').trim());
+    function renderAiQuotaUI(offline = false, customMsg = '') {
+      const disp = document.getElementById('ai-quota-display');
+      const bar = document.getElementById('ai-quota-bar');
+      const resetText = document.getElementById('ai-quota-reset-text');
+      if (!disp || !bar || !resetText) return;
+
+      if (lastQuotaInfo.limit !== null) {
+        const lim = Math.max(1, Number(lastQuotaInfo.limit) || 1);
+        const rem = Math.max(0, Number(lastQuotaInfo.remaining) || 0);
+        const pct = Math.max(0, Math.min(100, Math.round((rem / lim) * 100)));
+        disp.textContent = `${rem} / ${lim} 次`;
+        disp.className = `text-lg font-extrabold num ${rem === 0 ? 't-red' : pct <= 20 ? 't-amber' : 't-blue'}`;
+        bar.style.width = `${pct}%`;
+        bar.className = `h-full rounded-full transition-all duration-500 ${rem === 0 ? 'bg-rose-500' : pct <= 20 ? 'bg-amber-400' : 'bg-sky-500'}`;
+        resetText.textContent = rem === 0
+          ? '今日額度已用完・明日 00:00（台灣時間）自動重置'
+          : '每日 00:00（台灣時間）自動重置';
+      } else if (offline) {
+        disp.textContent = '-- / --';
+        disp.className = 'text-lg font-extrabold num t-muted';
+        bar.style.width = '0%';
+        resetText.textContent = customMsg || '目前無法取得剩餘次數・請確認已部署至 GitHub Pages 後重試';
+      }
+    }
+
+    async function refreshCloudQuota(notify = false) {
       const activeProxy = getActiveProxyUrl();
-
-      if (pubBox) pubBox.classList.toggle('hidden', !hasBuiltIn);
-      if (setupBox) setupBox.classList.toggle('hidden', hasBuiltIn);
-      if (devDetails) devDetails.classList.toggle('hidden', hasBuiltIn);
-
-      if (hasBuiltIn) {
-        el.textContent = '☁️ 雲端 AI 已就緒';
-        el.className = 'text-[10px] px-2 py-0.5 rounded-full sub-card t-green font-bold';
-        if (sub) sub.textContent = '免填 API Key・直接拍照即可 AI 辨識';
-      } else if (activeProxy) {
-        el.textContent = '☁️ 中繼站已連線';
-        el.className = 'text-[10px] px-2 py-0.5 rounded-full sub-card t-green font-bold';
-        if (sub) sub.textContent = '已使用 Cloudflare Worker 雲端安全代理';
-      } else if (customApiKey.trim()) {
-        el.textContent = '個人 Key 模式';
-        el.className = 'text-[10px] px-2 py-0.5 rounded-full sub-card t-blue font-bold';
-        if (sub) sub.textContent = '使用本機個人 Gemini API Key';
-      } else {
-        el.textContent = '尚未連接中繼站';
-        el.className = 'text-[10px] px-2 py-0.5 rounded-full sub-card t-amber font-bold';
-        if (sub) sub.textContent = '請貼上 Cloudflare Worker 網址即可免填 Key';
-      }
-    }
-    function toggleApiKeyVis() { const el = document.getElementById('setting-apikey'); el.type = el.type === 'password' ? 'text' : 'password'; }
-    function saveProxyUrl() {
-      const raw = (document.getElementById('setting-proxy-url')?.value || '').trim().replace(/\/+$/, '');
-      if (raw && !/^https?:\/\//i.test(raw)) {
-        showToast('請輸入 https:// 開頭的完整 Worker 網址');
-        return;
-      }
-      customProxyUrl = raw;
-      localStorage.setItem(LS_KEYS.PROXY_URL, customProxyUrl);
-      updateAiStatusPill();
-      showToast(customProxyUrl ? '已儲存雲端中繼站網址' : '已清除中繼站網址');
-    }
-    function clearProxyUrl() {
-      customProxyUrl = '';
-      const el = document.getElementById('setting-proxy-url');
-      if (el) el.value = '';
-      localStorage.removeItem(LS_KEYS.PROXY_URL);
-      updateAiStatusPill();
-      showToast('已清除中繼站網址');
-    }
-    function saveApiKey() { customApiKey = document.getElementById('setting-apikey').value.trim(); localStorage.setItem(LS_KEYS.API_KEY, customApiKey); updateAiStatusPill(); showToast('已儲存個人 API Key'); }
-    function clearApiKey() { customApiKey = ''; document.getElementById('setting-apikey').value = ''; localStorage.removeItem(LS_KEYS.API_KEY); updateAiStatusPill(); showToast('已清除個人 API Key'); }
-
-    async function testGeminiApiConnection() {
-      const box = document.getElementById('ai-test-result');
-      const keyInput = document.getElementById('setting-apikey');
-      if (keyInput) {
-        customApiKey = keyInput.value.trim();
-        localStorage.setItem(LS_KEYS.API_KEY, customApiKey);
-      }
-      const proxyInput = document.getElementById('setting-proxy-url');
-      if (proxyInput && !(DEFAULT_AI_PROXY_URL || '').trim()) {
-        customProxyUrl = proxyInput.value.trim().replace(/\/+$/, '');
-        localStorage.setItem(LS_KEYS.PROXY_URL, customProxyUrl);
-      }
-      updateAiStatusPill();
-
-      const activeProxy = getActiveProxyUrl();
-      box.className = 'rounded-2xl p-3 text-xs sub-card t-blue';
-      box.textContent = activeProxy ? '⏳ 正在測試雲端中繼站與查詢今日剩餘次數…' : '⏳ 正在測試 Gemini API 連線與偵測可用模型…';
-      box.classList.remove('hidden');
-
-      // 若使用 Cloudflare Worker，先呼叫 /health 檢查密鑰狀態與今日剩餘次數（不消耗掃描額度）
-      if (activeProxy) {
-        try {
-          const hRes = await fetchWithTimeout(`${activeProxy}/health`, { headers: clientId ? { 'X-Client-Id': clientId } : {} }, 8000);
-          captureQuotaHeaders(hRes);
-          if (hRes.ok) {
-            const hJson = await hRes.json().catch(() => null);
-            if (hJson && hJson.keyConfigured === false) {
-              throw new Error('WORKER_KEY_MISSING: 尚未設定 GEMINI_API_KEY');
-            }
+      if (!activeProxy) return;
+      try {
+        // 使用純 GET 查詢參數（不帶自訂標頭），避免瀏覽器觸發多餘的 CORS 預檢請求
+        const query = clientId ? `?cid=${encodeURIComponent(clientId)}` : '';
+        const res = await fetchWithTimeout(`${activeProxy}/health${query}`, { method: 'GET' }, 8000);
+        captureQuotaHeaders(res);
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data && typeof data.dailyLimit === 'number' && typeof data.remaining === 'number') {
+            lastQuotaInfo = { limit: data.dailyLimit, remaining: data.remaining, resetAt: data.resetAt || '' };
+            renderAiQuotaUI();
           }
-        } catch (e) {
-          if (String(e?.message || '').includes('WORKER_KEY_MISSING')) {
-            const info = formatGeminiError(e, true);
-            box.className = 'rounded-2xl p-3 text-xs bg-rose-500/12 border border-rose-500/40 t-red';
-            box.innerHTML = `<strong>❌ ${esc(info.title)}</strong><br><span class="t-secondary">${esc(info.detail)}</span>`;
-            return;
+          if (notify && lastQuotaInfo.limit !== null) {
+            showToast(`今日剩餘 ${lastQuotaInfo.remaining} / ${lastQuotaInfo.limit} 次`);
           }
+          return;
         }
-      }
-
-      const tried = [];
-      let queue = [...getModelFallbackChain()];
-      let discovered = false;
-      let lastErr = null;
-
-      while (queue.length > 0) {
-        const model = queue.shift();
-        if (tried.includes(model)) continue;
-        tried.push(model);
-        box.textContent = `⏳ 正在測試極速模型 ${model} 連線狀態…`;
-        const t0 = performance.now();
-        try {
-          const { url, options } = buildGeminiRequest(model, customApiKey, {
-            contents: [{ parts: [{ text: 'Reply OK' }] }],
-            generationConfig: { temperature: 0 }
-          });
-          const res = await fetchWithTimeout(url, options, 10000);
-          captureQuotaHeaders(res);
-          if (res.ok) {
-            localStorage.setItem(FAST_MODEL_KEY, model);
-            const sec = ((performance.now() - t0) / 1000).toFixed(1);
-            box.className = 'rounded-2xl p-3 text-xs sub-card t-green font-bold';
-            const modeText = activeProxy ? '雲端中繼站連線成功！' : 'API 連線成功！';
-            const quotaText = lastQuotaInfo.limit !== null ? ` · 今日剩餘額度 ${lastQuotaInfo.remaining} / ${lastQuotaInfo.limit} 次` : '';
-            box.textContent = `✅ ${modeText}（模型：${model}，回應 ${sec} 秒${quotaText}）現在可以直接拍照辨識收據了。`;
-            return;
-          }
-          const txt = await res.text().catch(() => '');
-          lastErr = new Error(`HTTP ${res.status} (${model}): ${txt.slice(0, 160)}`);
-          if (txt.includes('DAILY_LIMIT_EXCEEDED') || txt.includes('WORKER_KEY_MISSING') || txt.includes('ORIGIN_NOT_ALLOWED')) {
-            break;
-          }
-          const shouldFallback = res.status === 404 || res.status === 429 || (res.status >= 500 && res.status < 600) || (res.status === 400 && txt.toLowerCase().includes('model'));
-          if (shouldFallback) {
-            if (queue.length === 0 && !discovered && (customApiKey || activeProxy)) {
-              discovered = true;
-              const extra = await discoverAvailableGeminiModels(customApiKey, tried);
-              queue.push(...extra);
-            }
-            continue;
-          }
-          break;
-        } catch (e) {
-          if (e?.name === 'AbortError') {
-            lastErr = new Error(`HTTP 504 (${model}): 測試逾時（>10秒）`);
-            if (queue.length === 0 && !discovered && (customApiKey || activeProxy)) {
-              discovered = true;
-              const extra = await discoverAvailableGeminiModels(customApiKey, tried);
-              queue.push(...extra);
-            }
-            continue;
-          }
-          lastErr = e;
-          break;
+        if (res.status === 403) {
+          renderAiQuotaUI(true, '此網域未列入中繼站 ALLOWED_ORIGINS 白名單（請於 GitHub Pages 開啟）');
+          if (notify) showToast('網域未在白名單內（HTTP 403）');
+          return;
         }
+        renderAiQuotaUI(true, `中繼站回應異常（HTTP ${res.status}）`);
+        if (notify) showToast(`無法更新剩餘次數（HTTP ${res.status}）`);
+      } catch {
+        const isSandbox = !window.location.origin || window.location.origin === 'null' || /usercontent|sandbox|localhost/i.test(window.location.origin);
+        const hint = isSandbox
+          ? '預覽視窗受安全沙盒或網域白名單限制・請於 GitHub Pages 網址開啟使用'
+          : '連線受阻・請確認 Cloudflare Worker 已點選 Deploy 且 ALLOWED_ORIGINS 設定正確';
+        renderAiQuotaUI(true, hint);
+        if (notify) showToast(isSandbox ? '請於 GitHub Pages 正式網址測試雲端連線' : '無法連線中繼站，請確認 Worker 已部署');
       }
-      const info = formatGeminiError(lastErr, Boolean(customApiKey || activeProxy));
-      box.className = 'rounded-2xl p-3 text-xs bg-rose-500/12 border border-rose-500/40 t-red';
-      box.innerHTML = `<strong>❌ ${esc(info.title)}</strong><br><span class="t-secondary">${esc(info.detail)}</span>`;
     }
 
     async function updateIDBStats() {
@@ -4116,6 +3927,120 @@
       } catch {
         showToast('JSON 檔案格式錯誤');
       }
+    }
+
+    // ==================== SHEETS, SWIPE-TO-DISMISS, SCROLL & TOAST ====================
+    function syncAppShellSheetState() {
+      const hasOpen = Boolean(document.querySelector('.sheet-backdrop.open'));
+      document.getElementById('app-shell')?.classList.toggle('sheet-open', hasOpen);
+    }
+
+    function openSheet(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const panel = el.querySelector('.sheet-panel');
+      if (panel) {
+        panel.style.transition = '';
+        panel.style.transform = '';
+      }
+      el.classList.add('open');
+      syncAppShellSheetState();
+    }
+
+    function closeSheet(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const panel = el.querySelector('.sheet-panel');
+      if (panel) {
+        panel.style.transition = '';
+        panel.style.transform = '';
+      }
+      el.classList.remove('open');
+      syncAppShellSheetState();
+    }
+
+    function initSwipeToDismiss() {
+      document.querySelectorAll('.sheet-backdrop').forEach((backdrop) => {
+        const grabber = backdrop.querySelector('.sheet-grabber');
+        const panel = backdrop.querySelector('.sheet-panel');
+        if (!grabber || !panel) return;
+        let startY = 0;
+        let deltaY = 0;
+        let dragging = false;
+
+        grabber.addEventListener('touchstart', (e) => {
+          startY = e.touches[0].clientY;
+          deltaY = 0;
+          dragging = true;
+          panel.style.transition = 'none';
+        }, { passive: true });
+
+        grabber.addEventListener('touchmove', (e) => {
+          if (!dragging) return;
+          deltaY = Math.max(0, e.touches[0].clientY - startY);
+          panel.style.transform = `translateY(${deltaY}px)`;
+        }, { passive: true });
+
+        const finishDrag = () => {
+          if (!dragging) return;
+          dragging = false;
+          panel.style.transition = '';
+          if (deltaY > 90) {
+            closeSheet(backdrop.id);
+          } else {
+            panel.style.transform = '';
+          }
+        };
+
+        grabber.addEventListener('touchend', finishDrag);
+        grabber.addEventListener('touchcancel', finishDrag);
+      });
+    }
+
+    function initScrollCollapse() {
+      const nav = document.getElementById('top-nav');
+      if (!nav) return;
+      const onScroll = () => {
+        nav.classList.toggle('scrolled', window.scrollY > 18);
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+    }
+
+    function showToast(msg, undoFn = null) {
+      const bar = document.getElementById('toast-bar');
+      const msgEl = document.getElementById('toast-msg');
+      const undoBtn = document.getElementById('toast-undo-btn');
+      if (!bar || !msgEl) return;
+
+      if (undoTimer) clearTimeout(undoTimer);
+      msgEl.textContent = msg;
+      undoPayload = typeof undoFn === 'function' ? undoFn : null;
+      if (undoBtn) undoBtn.classList.toggle('hidden', !undoPayload);
+
+      bar.classList.remove('opacity-0', '-translate-y-2');
+      bar.classList.add('opacity-100', 'translate-y-0');
+
+      undoTimer = setTimeout(() => {
+        bar.classList.add('opacity-0', '-translate-y-2');
+        bar.classList.remove('opacity-100', 'translate-y-0');
+        undoPayload = null;
+      }, undoPayload ? 5000 : 3000);
+    }
+
+    function executeUndo() {
+      if (typeof undoPayload === 'function') {
+        const fn = undoPayload;
+        undoPayload = null;
+        fn();
+      }
+      if (undoTimer) clearTimeout(undoTimer);
+      const bar = document.getElementById('toast-bar');
+      if (bar) {
+        bar.classList.add('opacity-0', '-translate-y-2');
+        bar.classList.remove('opacity-100', 'translate-y-0');
+      }
+      showToast('已復原操作');
     }
 
     window.addEventListener('DOMContentLoaded', initApp);

@@ -7,6 +7,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="旅帳 AI" />
   <meta id="meta-theme-color" name="theme-color" content="#cfe9ff" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="512x512" href="" />
+  <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='50%25' stop-color='%23818cf8'/%3E%3Cstop offset='100%25' stop-color='%23f472b6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='30' fill='url(%23g)'/%3E%3Cpath d='M92 78v-7L68 56V37a4 4 0 0 0-8 0v19L36 71v7l24-7.5V89l-7 5v5l11-3 11 3v-5l-7-5V70.5L92 78z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link id="pwa-manifest-link" rel="manifest" href="" />
   <title>旅帳 AI · 全球旅遊 AI 收據記帳</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -492,6 +495,12 @@
     </header>
 
     <main class="max-w-lg mx-auto px-4 pt-1 space-y-3.5">
+      <!-- Offline Connection Banner -->
+      <div id="offline-mode-banner" class="hidden glass-card rounded-3xl p-3 flex items-center gap-2.5 text-xs">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+        <p class="t-secondary leading-snug"><strong class="t-primary">✈️ 目前為離線狀態</strong>：仍可瀏覽已存收據與使用「⚡ 離線快拍」暫存照片，連線後再一鍵 AI 辨識。</p>
+      </div>
+
       <!-- Offline Queue Banner -->
       <div id="offline-queue-banner" class="hidden glass-card rounded-3xl p-3.5">
         <div class="flex items-center justify-between gap-2">
@@ -707,6 +716,18 @@
           <h1 class="text-[28px] font-extrabold tracking-tight leading-tight t-primary">系統設定</h1>
         </div>
 
+        <!-- Gentle Periodic Backup Reminder -->
+        <div id="backup-reminder-banner" class="hidden glass-card rounded-3xl p-4 space-y-2.5 border border-amber-400/50">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold t-amber">💾 建議定期備份你的旅遊帳本</p>
+              <p id="backup-reminder-desc" class="text-[11px] t-secondary mt-0.5 leading-relaxed">所有收據與照片皆保存在本機，建議存一份備份至 iCloud Drive 以防換機或誤刪。</p>
+            </div>
+            <button type="button" onclick="snoozeBackupReminder()" class="text-[11px] t-muted px-2 py-0.5 shrink-0">稍後</button>
+          </div>
+          <button type="button" onclick="exportJSON(true)" class="tactile w-full py-2.5 rounded-2xl bg-sky-500 text-white text-xs font-bold shadow-sm">立即完整備份 JSON（含照片）</button>
+        </div>
+
         <!-- 1. Credit Cards -->
         <div class="glass-card rounded-3xl p-4 sm:p-5">
           <div onclick="toggleAcc('set-cards')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
@@ -746,20 +767,23 @@
           </div>
         </div>
 
-        <!-- 3. Daily AI Scan Quota (Auto-synced from Cloud Proxy) -->
-        <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between gap-2">
+        <!-- 3. Frequent Proxy Owners -->
+        <div class="glass-card rounded-3xl p-4 sm:p-5">
+          <div onclick="toggleAcc('set-owners')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
             <div class="min-w-0">
-              <h2 class="text-sm font-bold t-primary">✨ 今日 AI 辨識剩餘次數</h2>
-              <p id="ai-quota-reset-text" class="text-[11px] t-secondary mt-0.5 truncate">每日 00:00（台灣時間）自動重置</p>
+              <h2 class="text-sm font-bold t-primary">👥 代購常用親友名單</h2>
+              <p id="set-owners-summary" class="text-[11px] t-secondary mt-0.5 truncate">在品項明細可一鍵點選分帳對象</p>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span id="ai-quota-display" class="text-lg font-extrabold t-blue num">-- / --</span>
-              <button type="button" onclick="refreshCloudQuota(true)" aria-label="重新整理剩餘次數" class="tactile w-8 h-8 rounded-full btn-sec flex items-center justify-center text-xs t-secondary">↻</button>
-            </div>
+            <svg id="chev-set-owners" width="16" height="16" class="acc-chevron w-4 h-4 t-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
           </div>
-          <div class="h-2 rounded-full btn-sec overflow-hidden">
-            <div id="ai-quota-bar" class="h-full bg-sky-500 rounded-full transition-all duration-500" style="width:100%"></div>
+          <div id="acc-set-owners" class="acc-body">
+            <div class="acc-inner pt-3.5 space-y-3">
+              <div id="settings-owners-chips" class="flex flex-wrap gap-1.5"></div>
+              <div class="flex gap-2 pt-2 border-t b-glass">
+                <input id="custom-owner-input" type="text" maxlength="16" placeholder="輸入親友暱稱（例：媽媽、阿明）" class="flex-1 px-3 py-2 rounded-xl glass-input text-xs" onkeydown="if(event.key==='Enter'){event.preventDefault();addFrequentOwner();}" />
+                <button type="button" onclick="addFrequentOwner()" class="tactile px-4 py-2 rounded-xl bg-sky-500 text-white text-xs font-bold shrink-0">＋ 新增</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -914,6 +938,12 @@
           ⚠️ AI 偵測到部分欄位印刷較淡或反光，已以琥珀色框線標示，請快速核對。
         </div>
 
+        <!-- Duplicate Receipt Guard Warning -->
+        <div id="ed-dup-warning" class="hidden rounded-2xl p-3.5 text-xs bg-amber-500/15 border border-amber-500/45 t-amber space-y-1">
+          <p class="font-bold">⚠️ 偵測到疑似重複收據</p>
+          <p id="ed-dup-warning-desc" class="text-[11px] t-secondary leading-relaxed"></p>
+        </div>
+
         <!-- Collapsible Photos -->
         <div class="sub-card rounded-2xl p-3.5">
           <div onclick="toggleAcc('ed-photos', false)" class="flex items-center justify-between gap-2 cursor-pointer select-none">
@@ -938,7 +968,7 @@
         <div class="grid grid-cols-2 gap-2.5">
           <div class="min-w-0">
             <label class="text-[11px] t-secondary block mb-1">商店名稱（繁中）</label>
-            <input id="ed-store-zh" type="text" placeholder="例：松本清 新宿東口店" class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
+            <input id="ed-store-zh" type="text" oninput="checkEditorDuplicateWarning()" placeholder="例：松本清 新宿東口店" class="w-full px-3 py-2 rounded-xl glass-input text-xs" />
           </div>
           <div class="min-w-0">
             <label class="text-[11px] t-secondary block mb-1">原店名（外文）</label>
@@ -1081,7 +1111,7 @@
       </div>
 
       <div class="px-5 pt-3 pb-2 border-t b-glass shrink-0">
-        <button onclick="saveReceiptFromEditor()" class="tactile w-full py-3.5 rounded-2xl bg-sky-500 text-white text-sm font-bold shadow-lg shadow-sky-500/30">儲存收據</button>
+        <button id="ed-save-btn" onclick="saveReceiptFromEditor()" class="tactile w-full py-3.5 rounded-2xl bg-sky-500 text-white text-sm font-bold shadow-lg shadow-sky-500/30">儲存收據</button>
       </div>
     </div>
   </div>
@@ -1290,14 +1320,14 @@
           <label class="text-[11px] t-secondary block mb-1">旅程名稱</label>
           <input id="tr-name" type="text" placeholder="例：東京冬季戰利品之旅" class="w-full px-3 py-2.5 rounded-xl glass-input text-sm" />
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
+        <div class="grid grid-cols-2 gap-2.5 items-end">
+          <div class="min-w-0">
             <label class="text-[11px] t-secondary block mb-1">目的地國家</label>
-            <select id="tr-country" class="w-full px-3 py-2 rounded-xl glass-input text-xs"></select>
+            <select id="tr-country" class="w-full h-[44px] px-3 rounded-xl glass-input text-xs"></select>
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="text-[11px] t-secondary block mb-1">旅程預算（台幣 NT$）</label>
-            <input id="tr-budget" type="number" placeholder="例：50000" class="w-full px-3 py-2 rounded-xl glass-input text-xs num" />
+            <input id="tr-budget" type="number" placeholder="例：50000" class="w-full h-[44px] px-3 rounded-xl glass-input text-xs num" />
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1402,13 +1432,17 @@
       RECEIPTS: 'tl_v6_receipts',
       CARDS: 'tl_v6_cards',
       COUNTRIES: 'tl_v6_countries',
-      THEME: 'travel_ledger_theme_v4', // Fresh key for Luminous Light 5-Color Aurora default
+      THEME: 'travel_ledger_theme_v4',
       FX_CACHE: 'tl_v6_fx',
       API_KEY: 'tl_v6_apikey',
       PROXY_URL: 'tl_v6_proxy_url',
       CLIENT_ID: 'tl_v6_client_id',
+      OWNERS: 'tl_v6_owners',
+      BACKUP_META: 'tl_v6_backup_meta',
       ACC: 'tl_v6_acc'
     };
+
+    const DEFAULT_OWNERS = ['自己', '媽媽', '爸爸', '妹妹', '朋友'];
 
     const DEFAULT_COUNTRIES = [
       { code: 'JP', name: '日本', currency: 'JPY', fallbackRate: 0.212 },
@@ -1434,7 +1468,6 @@
       'c_taishin_fly', 'c_dbs_eco', 'c_sinopac_dual', 'c_ctbc_lp', 'c_hncb_sny'
     ];
 
-    // 8 Light Luminous Multi-Color Presets + 4 Dark Aurora Presets
     const LIGHT_GRADIENT_PRESETS = [
       { name: '琉璃粉彩極光', colors: ['#cfe9ff', '#ffd1e8', '#e2d4ff', '#c2f7e4', '#ffebb8'], style: 'mesh', angle: 135 },
       { name: '京都櫻花晴空', colors: ['#ffd6e7', '#ffe8f0', '#cfe8ff', '#e4d9ff', '#fff0cc'], style: 'mesh', angle: 145 },
@@ -1482,7 +1515,7 @@
 
     const DEFAULT_ACC_STATE = {
       'ov-cards': true, 'ov-cats': true, 'ov-countries': false,
-      'set-cards': false, 'set-countries': false, 'set-export': false, 'set-pwa': false,
+      'set-cards': false, 'set-countries': false, 'set-owners': false, 'set-export': false, 'set-pwa': false,
       'past-trips': false, 'detail-filters': false, 'tf-calc': false
     };
 
@@ -1506,6 +1539,9 @@
     let customApiKey = '';
     let customProxyUrl = '';
     let clientId = '';
+    let frequentOwners = [...DEFAULT_OWNERS];
+    let backupMeta = { lastBackupAt: 0, sinceCount: 0, snoozedUntil: 0 };
+    let dupConfirmBypass = false;
     let lastQuotaInfo = { limit: null, remaining: null, resetAt: '' };
     let theme = JSON.parse(JSON.stringify(DEFAULT_THEME));
     let brightnessBaseColors = null;
@@ -1723,10 +1759,8 @@
       if (Number(item?.taxRate) === 8) return 8;
       if (Number(item?.taxRate) === 10) return 10;
       const text = `${item?.nameZh || ''} ${item?.nameOrig || ''}`.toLowerCase();
-      // 10%: alcohol, medicine, cosmetics, bags, clothing, electronics, general goods
       const general10Re = /(酒|啤酒|梅酒|清酒|燒酒|紅酒|威士忌|沙瓦|ハイボール|ビール|チューハイ|サワー|焼酎|ワイン|ウイスキー|塑膠袋|購物袋|レジ袋|袋|藥|薬|維他命|合利他命|眼藥水|貼布|止痛|感冒|面膜|化妝|口紅|洗面|乳液|精華|防曬|牙膏|牙刷|洗髮|護髮|沐浴|香氛|衣服|外套|褲|裙|鞋|襪|包包|雨傘|電器|耳機|充電器|玩具|公仔|文具|雜貨|毛巾|保溫瓶|10%|標準税率)/i;
       if (general10Re.test(text)) return 10;
-      // 8%: reduced tax rate food, snacks, sweets, non-alcoholic drinks, takeout groceries
       const food8Re = /(※|軽|軽減|8%|餅乾|洋芋片|巧克力|糖果|軟糖|零食|點心|伴手禮|蛋糕|布丁|麵包|吐司|飯糰|便當|三明治|沙拉|壽司|綠茶|紅茶|麥茶|烏龍茶|抹茶|咖啡|牛奶|優格|豆漿|果汁|汽水|可樂|礦泉水|飲料|泡麵|拉麵|烏龍麵|味噌|醬油|調味|昆布|海苔|水果|草莓|蘋果|冰淇淋|雪糕|起司|火腿|堅果|果乾|菓子|チョコ|グミ|クッキー|おにぎり|弁当|パン|お茶|コーヒー|牛乳|ドリンク|アイス|食品|スイーツ|キャラメル|せんべい|ポテト)/i;
       if (food8Re.test(text)) return 8;
       return category === '超商雜貨' ? 8 : 10;
@@ -1771,7 +1805,6 @@
       });
     }
 
-    // Create a lightweight high-readability copy solely for Gemini AI upload (keeps crisp 1280px original in IndexedDB)
     function compressDataUrlForAI(dataUrl, maxSide = 960, quality = 0.68) {
       return new Promise((resolve) => {
         const img = new Image();
@@ -1830,12 +1863,13 @@
       localStorage.setItem(LS_KEYS.RECEIPTS, JSON.stringify(receipts));
       localStorage.setItem(LS_KEYS.CARDS, JSON.stringify(cards));
       localStorage.setItem(LS_KEYS.COUNTRIES, JSON.stringify(countries));
+      localStorage.setItem(LS_KEYS.OWNERS, JSON.stringify(frequentOwners));
+      localStorage.setItem(LS_KEYS.BACKUP_META, JSON.stringify(backupMeta));
     }
 
     async function initApp() {
       try { countries = JSON.parse(localStorage.getItem(LS_KEYS.COUNTRIES)) || [...DEFAULT_COUNTRIES]; } catch { countries = [...DEFAULT_COUNTRIES]; }
       try { cards = JSON.parse(localStorage.getItem(LS_KEYS.CARDS)) || [...DEFAULT_CARDS]; } catch { cards = [...DEFAULT_CARDS]; }
-      // One-time cleanup of the old 9 built-in default cards while preserving any custom cards the user added
       if (!localStorage.getItem('tl_v6_legacy_cards_cleared')) {
         const cleaned = cards.filter((c) => !LEGACY_DEFAULT_CARD_IDS.includes(c.id));
         if (cleaned.length !== cards.length) {
@@ -1857,6 +1891,15 @@
         const savedAcc = JSON.parse(localStorage.getItem(LS_KEYS.ACC));
         if (savedAcc && typeof savedAcc === 'object') accState = { ...DEFAULT_ACC_STATE, ...savedAcc };
       } catch {}
+      try {
+        const savedOwners = JSON.parse(localStorage.getItem(LS_KEYS.OWNERS));
+        if (Array.isArray(savedOwners) && savedOwners.length) frequentOwners = savedOwners;
+      } catch {}
+      try {
+        const savedBackup = JSON.parse(localStorage.getItem(LS_KEYS.BACKUP_META));
+        if (savedBackup && typeof savedBackup === 'object') backupMeta = { ...backupMeta, ...savedBackup };
+      } catch {}
+
       customApiKey = (localStorage.getItem(LS_KEYS.API_KEY) || '').trim();
       customProxyUrl = (localStorage.getItem(LS_KEYS.PROXY_URL) || '').trim();
       clientId = (localStorage.getItem(LS_KEYS.CLIENT_ID) || '').trim();
@@ -1867,6 +1910,7 @@
 
       try { offlineQueue = await idbGetAll('queue'); } catch { offlineQueue = []; }
 
+      initPwaIconAndOffline();
       applyTheme();
       initThemeSheetUI();
       initSwipeToDismiss();
@@ -1874,7 +1918,84 @@
       applyAllAccStates();
       renderAll();
       updateIDBStats();
-      refreshCloudQuota(false);
+      renderBackupReminder();
+    }
+
+    // ==================== PWA APP ICON (PNG) & OFFLINE INDICATOR ====================
+    function initPwaIconAndOffline() {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 512, 512);
+        grad.addColorStop(0, '#38bdf8');
+        grad.addColorStop(0.5, '#6366f1');
+        grad.addColorStop(1, '#ec4899');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        const glow = ctx.createRadialGradient(160, 140, 20, 256, 256, 320);
+        glow.addColorStop(0, 'rgba(255,255,255,0.34)');
+        glow.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, 512, 512);
+
+        ctx.save();
+        ctx.translate(256, 256);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 10;
+        ctx.beginPath();
+        ctx.moveTo(0, -138);
+        ctx.quadraticCurveTo(22, -138, 22, -110);
+        ctx.lineTo(22, -34);
+        ctx.lineTo(136, 34);
+        ctx.lineTo(136, 68);
+        ctx.lineTo(22, 34);
+        ctx.lineTo(22, 98);
+        ctx.lineTo(62, 126);
+        ctx.lineTo(62, 150);
+        ctx.lineTo(0, 132);
+        ctx.lineTo(-62, 150);
+        ctx.lineTo(-62, 126);
+        ctx.lineTo(-22, 98);
+        ctx.lineTo(-22, 34);
+        ctx.lineTo(-136, 68);
+        ctx.lineTo(-136, 34);
+        ctx.lineTo(-22, -34);
+        ctx.lineTo(-22, -110);
+        ctx.quadraticCurveTo(-22, -138, 0, -138);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        const pngUrl = c.toDataURL('image/png');
+        const touchLink = document.getElementById('apple-touch-icon-link');
+        if (touchLink) touchLink.href = pngUrl;
+
+        const manifestObj = {
+          name: '旅帳 AI · 全球旅遊收據記帳',
+          short_name: '旅帳 AI',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#cfe9ff',
+          theme_color: '#cfe9ff',
+          icons: [{ src: pngUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
+        };
+        const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manLink = document.getElementById('pwa-manifest-link');
+        if (manLink) manLink.href = URL.createObjectURL(blob);
+      } catch {}
+
+      const syncOnlineStatus = () => {
+        const banner = document.getElementById('offline-mode-banner');
+        if (banner) banner.classList.toggle('hidden', navigator.onLine !== false);
+      };
+      window.addEventListener('online', () => { syncOnlineStatus(); showToast('📶 網路已恢復連線'); });
+      window.addEventListener('offline', () => { syncOnlineStatus(); showToast('✈️ 已切換為離線模式，可使用離線快拍'); });
+      syncOnlineStatus();
     }
 
     // ==================== ACCORDION ENGINE ====================
@@ -1917,7 +2038,6 @@
           bgCss = `linear-gradient(${theme.angle}deg, ${stopList})`;
           orbsWrap.innerHTML = '';
         } else {
-          // Mesh Aurora: luminous linear base + independent blurred color orbs
           bgCss = `linear-gradient(${theme.angle}deg, ${stopList})`;
           const glowOp = Math.max(0.5, Math.min(1, (Number(theme.glowIntensity) || 88) / 100));
           orbsWrap.className = theme.animate ? 'aurora-animated' : '';
@@ -1941,7 +2061,6 @@
       document.body.style.background = bgCss;
       document.getElementById('meta-theme-color').setAttribute('content', metaHex);
 
-      // Strict binary data-theme flip driven 100% by weighted sRGB luminance
       const isLight = lum >= 0.42;
       document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
 
@@ -2063,7 +2182,6 @@
       applyTheme();
     }
 
-    // Overall Brightness Slider & Quick Nudge Buttons
     function resetBrightnessSlider() {
       brightnessBaseColors = null;
       const sl = document.getElementById('th-bright-slider');
@@ -2092,7 +2210,6 @@
       showToast(delta > 0 ? '✨ 已將背景調淺' : '🌙 已將背景調深');
     }
 
-    // 6 Harmonious Multi-Color Randomizer Formulas
     function generateHarmoniousColors(minL, maxL, minS, maxS) {
       const count = Math.random() < 0.55 ? 5 : 6;
       const baseH = Math.floor(Math.random() * 360);
@@ -2100,12 +2217,12 @@
       const out = [];
       for (let i = 0; i < count; i++) {
         let h = baseH;
-        if (formula === 0) h = baseH + i * 32; // Rich Analogous Flow
-        else if (formula === 1) h = baseH + i * (360 / count); // Full Prism Rainbow
-        else if (formula === 2) h = baseH + (i % 3) * 115 + i * 14; // Triadic Luminous
-        else if (formula === 3) h = baseH + (i % 2 === 0 ? i * 24 : 175 + i * 22); // Split-Complementary
-        else if (formula === 4) h = baseH + (i % 4) * 88 + i * 10; // Tetradic Aura
-        else h = baseH + i * 54; // Wide Sunset-to-Ocean
+        if (formula === 0) h = baseH + i * 32;
+        else if (formula === 1) h = baseH + i * (360 / count);
+        else if (formula === 2) h = baseH + (i % 3) * 115 + i * 14;
+        else if (formula === 3) h = baseH + (i % 2 === 0 ? i * 24 : 175 + i * 22);
+        else if (formula === 4) h = baseH + (i % 4) * 88 + i * 10;
+        else h = baseH + i * 54;
         const s = minS + Math.random() * (maxS - minS);
         const l = minL + Math.random() * (maxL - minL);
         out.push(hslToHex(h, s, l));
@@ -2168,7 +2285,7 @@
       if (tab === 'details') renderDetails();
       if (tab === 'settings') {
         updateIDBStats();
-        refreshCloudQuota(false);
+        renderBackupReminder();
       }
     }
 
@@ -2610,11 +2727,54 @@
       });
     }
 
-    // ==================== RECEIPT EDITOR ====================
+    // ==================== RECEIPT EDITOR & DUPLICATE GUARD ====================
+    function resetDuplicateConfirmState() {
+      dupConfirmBypass = false;
+      const warn = document.getElementById('ed-dup-warning');
+      if (warn) warn.classList.add('hidden');
+      const btn = document.getElementById('ed-save-btn');
+      if (btn) {
+        btn.textContent = '儲存收據';
+        btn.className = 'tactile w-full py-3.5 rounded-2xl bg-sky-500 text-white text-sm font-bold shadow-lg shadow-sky-500/30';
+      }
+    }
+
+    function findDuplicateReceipt(dateStr, totalAmount, storeNameZh, excludeId = null) {
+      const amt = Number(totalAmount) || 0;
+      if (!dateStr || amt <= 0) return null;
+      const normStore = (storeNameZh || '').trim().toLowerCase();
+      return receipts.find((r) => {
+        if (excludeId && r.id === excludeId) return false;
+        if (r.date !== dateStr) return false;
+        if (Math.abs((Number(r.totalAmount) || 0) - amt) > 0.01) return false;
+        if (!normStore) return true;
+        const rStore = (r.storeNameZh || '').trim().toLowerCase();
+        return !rStore || rStore === normStore || rStore.includes(normStore) || normStore.includes(rStore);
+      }) || null;
+    }
+
+    function checkEditorDuplicateWarning() {
+      const dateStr = document.getElementById('ed-date')?.value || '';
+      const amt = Number(document.getElementById('ed-total')?.value) || 0;
+      const store = document.getElementById('ed-store-zh')?.value || '';
+      const dup = findDuplicateReceipt(dateStr, amt, store, editingReceiptId);
+      const warn = document.getElementById('ed-dup-warning');
+      const desc = document.getElementById('ed-dup-warning-desc');
+      if (!warn || !desc) return null;
+      if (dup) {
+        desc.textContent = `您在 ${dup.date} 已有一筆「${dup.storeNameZh}」金額 ${dup.currency} ${fmtNum(dup.totalAmount)} 的紀錄，請確認是否重複記帳。`;
+        warn.classList.remove('hidden');
+      } else {
+        resetDuplicateConfirmState();
+      }
+      return dup;
+    }
+
     async function openReceiptEditor(existingId, aiPrefill = null, prefillImgData = null) {
       editingReceiptId = existingId;
       document.getElementById('editor-title').textContent = existingId ? '編輯收據明細' : (aiPrefill ? '✨ 確認 AI 辨識結果' : '手動新增消費');
       clearAiStatusBanner();
+      resetDuplicateConfirmState();
       document.getElementById('ed-trip').innerHTML = [
         '<option value="">（未歸類）</option>',
         ...trips.map((t) => `<option value="${t.id}">[${t.countryCode}] ${esc(t.name)}</option>`)
@@ -2660,7 +2820,7 @@
           feeRate: defCard?.feeRate ?? 1.5, cashbackRate: defCard?.cashbackRate ?? 0,
           taxMode: 'none', taxRate: 10
         };
-        edItems = [{ nameZh: '', nameOrig: '', qty: 1, price: '', owner: '自己', taxRate: 10 }];
+        edItems = [{ nameZh: '', nameOrig: '', qty: 1, price: '', owner: frequentOwners[0] || '自己', taxRate: 10 }];
       }
 
       document.getElementById('ed-store-zh').value = data.storeNameZh || '';
@@ -2703,6 +2863,7 @@
       setAccOpen('ed-photos', Boolean(edReceiptImgData || edItemPhotos.length), false);
       setAccOpen('ed-tax', document.getElementById('ed-tax-mode').value !== 'none', false);
 
+      checkEditorDuplicateWarning();
       openSheet('editor-sheet');
       if (!existingId) fetchEditorHistoricalRate(false);
     }
@@ -2737,7 +2898,11 @@
       showToast(`已建立並配對「${newT.name}」`);
     }
 
-    function onEditorDateChange() { autoMatchEditorTrip(); fetchEditorHistoricalRate(false); }
+    function onEditorDateChange() {
+      autoMatchEditorTrip();
+      fetchEditorHistoricalRate(false);
+      checkEditorDuplicateWarning();
+    }
     function onEditorCountryChange() {
       const c = getCountry(document.getElementById('ed-country').value);
       document.getElementById('ed-cur-label').textContent = c.currency;
@@ -2765,7 +2930,6 @@
     }
     function autoDetectEditorTaxRate(notify = false) {
       const cat = document.getElementById('ed-category').value;
-      // Clear previous item taxRate so keywords re-evaluate cleanly
       const cleanItems = edItems.map((it) => ({ ...it, taxRate: undefined }));
       const inferred = inferReceiptTaxRate(cleanItems, cat, null);
       edItems = inferred.items;
@@ -2808,6 +2972,7 @@
       document.getElementById('live-bill-twd').textContent = `NT$${fmtNum(f.billTwd)}`;
       document.getElementById('live-net-twd').textContent = `NT$${fmtNum(f.netTwd)}`;
       document.getElementById('ed-tax-est-text').textContent = `${fmtNum(f.taxRefundOrig)} ${getCountry(r.countryCode).currency} (≈ NT$${fmtNum(f.taxRefundTwd)})`;
+      checkEditorDuplicateWarning();
     }
 
     function renderEdPhotosStrip() {
@@ -2866,11 +3031,21 @@
       e.target.value = '';
     }
 
+    function selectEdItemOwner(idx, name) {
+      if (!edItems[idx]) return;
+      edItems[idx].owner = name;
+      renderEdItemsList();
+    }
+
     function renderEdItemsList() {
       const curLabel = getCountry(document.getElementById('ed-country')?.value || 'JP').currency;
       const showItemTaxPill = document.getElementById('ed-tax-mode')?.value === 'new_refund' && document.getElementById('ed-tax-rate')?.value === 'mixed';
       document.getElementById('ed-items-list').innerHTML = edItems.map((it, i) => {
         const itRate = Number(it.taxRate) === 8 ? 8 : 10;
+        const ownerChips = frequentOwners.map((name) => {
+          const active = (it.owner || '自己').trim() === name;
+          return `<button type="button" onclick="selectEdItemOwner(${i}, '${esc(name)}')" class="tactile shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${active ? 'bg-sky-500 text-white' : 'btn-sec t-secondary'}">${esc(name)}</button>`;
+        }).join('');
         return `
         <div class="rounded-2xl sub-card p-3 space-y-2">
           <div class="flex items-center gap-2">
@@ -2893,6 +3068,7 @@
               <input type="text" value="${esc(it.owner || '自己')}" placeholder="自己" oninput="edItems[${i}].owner=this.value" class="w-full h-9 px-2.5 rounded-xl glass-input text-xs text-center" />
             </div>
           </div>
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5">${ownerChips}</div>
         </div>
       `;
       }).join('');
@@ -2906,7 +3082,7 @@
     }
 
     function addEditorItemRow() {
-      edItems.push({ nameZh: '', nameOrig: '', qty: 1, price: '', owner: '自己', taxRate: 10 });
+      edItems.push({ nameZh: '', nameOrig: '', qty: 1, price: '', owner: frequentOwners[0] || '自己', taxRate: 10 });
       renderEdItemsList();
     }
 
@@ -2918,6 +3094,20 @@
     }
 
     async function saveReceiptFromEditor() {
+      const dup = checkEditorDuplicateWarning();
+      if (dup && !dupConfirmBypass) {
+        dupConfirmBypass = true;
+        const btn = document.getElementById('ed-save-btn');
+        if (btn) {
+          btn.textContent = '⚠️ 確認非重複，仍要儲存';
+          btn.className = 'tactile w-full py-3.5 rounded-2xl bg-amber-500 text-zinc-950 text-sm font-bold shadow-lg shadow-amber-500/30';
+        }
+        document.getElementById('ed-dup-warning')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('偵測到疑似重複收據，請確認後再點一次儲存');
+        return;
+      }
+
+      const isNewReceipt = !editingReceiptId;
       const id = editingReceiptId || uid('rcpt');
       const cCode = document.getElementById('ed-country').value;
       const c = getCountry(cCode);
@@ -2961,10 +3151,17 @@
       if (idx >= 0) receipts[idx] = rec;
       else receipts.unshift(rec);
 
+      if (isNewReceipt) {
+        backupMeta.sinceCount = (Number(backupMeta.sinceCount) || 0) + 1;
+        if (!backupMeta.lastBackupAt) backupMeta.lastBackupAt = Date.now();
+      }
+
+      resetDuplicateConfirmState();
       saveAllData();
       closeSheet('editor-sheet');
       renderAll();
       updateIDBStats();
+      renderBackupReminder();
       showToast('已儲存收據');
     }
 
@@ -2990,11 +3187,8 @@
     }
 
     // ==================== GEMINI AI RECEIPT SCANNER & OFFLINE QUEUE ====================
-    // ★ 正式公開設定：已綁定你的 Cloudflare Worker 雲端安全中繼站
-    // 更新到 GitHub Pages 後，所有用戶打開 App 即可直接拍照辨識，完全不需填寫 API Key！
     const DEFAULT_AI_PROXY_URL = 'https://travel-ledger.jeoy4710.workers.dev';
 
-    // Speed-first order: Flash-Lite models extract structured receipt JSON 3-5x faster with far less 503 congestion
     const FAST_MODEL_KEY = 'tl_v7_fast_model';
     const ACTIVE_GEMINI_MODELS = [
       'gemini-3.5-flash-lite',
@@ -3008,6 +3202,10 @@
       const builtIn = (DEFAULT_AI_PROXY_URL || '').trim().replace(/\/+$/, '');
       if (builtIn) return builtIn;
       return (customProxyUrl || '').trim().replace(/\/+$/, '');
+    }
+
+    function renderAiQuotaUI() {
+      // Quota UI intentionally omitted per user preference; quota headers are still tracked silently.
     }
 
     function captureQuotaHeaders(res) {
@@ -3031,7 +3229,6 @@
       return chain;
     }
 
-    // Build per-model low-latency generationConfig (minimal/zero thinking + strict JSON output)
     function getGenerationConfigForModel(model, includeThinking = true) {
       const cfg = {
         temperature: 0.1,
@@ -3052,7 +3249,6 @@
     function buildGeminiRequest(model, apiKey, payload) {
       const headers = { 'Content-Type': 'application/json' };
       const proxyBase = getActiveProxyUrl();
-      // 若已設定 Cloudflare Worker 中繼站，優先全程走雲端代理（不送出任何 API Key）
       if (proxyBase) {
         if (clientId) headers['X-Client-Id'] = clientId;
         return {
@@ -3067,8 +3263,7 @@
       return { url, options: { method: 'POST', headers, body: JSON.stringify(payload) } };
     }
 
-    // Prevent single congested model from stalling for 45+ seconds
-    async function fetchWithTimeout(url, options, timeoutMs = 15000) {
+    async function fetchWithTimeout(url, options, timeoutMs = 20000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
@@ -3078,7 +3273,6 @@
       }
     }
 
-    // Auto-discover available multimodal generateContent models directly from user's API key (prefer Flash-Lite for speed)
     async function discoverAvailableGeminiModels(apiKey, excludeList = []) {
       const proxyBase = getActiveProxyUrl();
       if (!apiKey && !proxyBase) return [];
@@ -3135,10 +3329,16 @@
       const hasAnyProxy = Boolean(getActiveProxyUrl());
 
       if (msg.includes('DAILY_LIMIT_EXCEEDED')) {
-        const limText = lastQuotaInfo.limit ? `（每日上限 ${lastQuotaInfo.limit} 次）` : '';
         return {
-          title: `今日免費 AI 辨識次數已用完${limText}`,
+          title: '今日免費 AI 辨識次數已用完',
           detail: '為防止系統額度遭惡意消耗，每日設有公平使用次數限制。額度將於台灣時間明日 00:00 自動重置，期間仍可手動記帳或使用離線快拍暫存收據！',
+          needKey: false
+        };
+      }
+      if (msg.includes('GLOBAL_LIMIT_EXCEEDED')) {
+        return {
+          title: '本站今日 AI 總辨識額度已達上限',
+          detail: '今日全站辨識次數已達上限，將於台灣時間明日 00:00 自動重置。',
           needKey: false
         };
       }
@@ -3159,7 +3359,7 @@
       if (!hasKeyOrProxy && (msg.includes('400') || msg.includes('401') || msg.includes('403') || msg.includes('API_KEY') || msg.includes('NO_API_KEY'))) {
         return {
           title: '尚未連接雲端 AI 中繼站',
-          detail: '請至「設定 → 🤖 AI 收據辨識服務」貼上你的 Cloudflare Worker 中繼站網址（或在程式碼填入 DEFAULT_AI_PROXY_URL）。',
+          detail: '請至「設定」確認雲端服務狀態或網路連線。',
           needKey: !hasBuiltInProxy
         };
       }
@@ -3180,12 +3380,21 @@
         return { title: 'Google AI 伺服器目前尖峰忙碌中（HTTP 503）', detail: '連線設定正常，只是目前所有備援模型剛好同時高負載，請稍候幾秒後再重試。', needKey: false };
       }
       if (msg.includes('404')) {
-        return { title: '找不到可用的 AI 模型（HTTP 404）', detail: '請確認中繼站網址正確，或至設定頁點擊「🔌 測試連線」自動偵測可用模型。', needKey: false };
+        return { title: '找不到可用的 AI 模型（HTTP 404）', detail: '請確認中繼站網址正確並已部署上線。', needKey: false };
       }
       if (msg.includes('Failed to fetch') || msg.includes('NetworkError') || msg.includes('AbortError')) {
+        const curOrigin = window.location.origin || '';
+        const isPreviewSandbox = !curOrigin || curOrigin === 'null' || /googleusercontent|sandbox|localhost|127\.0\.0\.1/i.test(curOrigin);
+        if (hasAnyProxy && isPreviewSandbox) {
+          return {
+            title: '預覽視窗受網域白名單限制（正常防護現象）',
+            detail: '你的雲端中繼站已設定僅允許「https://224132657.github.io」存取，因此無法在 Gemini 預覽視窗直接連線。請更新至 GitHub Pages 的 index.html 後，從正式網址或 iPhone App 開啟即可正常辨識！',
+            needKey: false
+          };
+        }
         return {
           title: hasAnyProxy ? '無法連線至雲端 AI 中繼站' : '網路連線逾時或中斷',
-          detail: hasAnyProxy ? '請確認手機網路順暢，並檢查 Cloudflare Worker 網址是否正確且已部署上線。' : '請確認目前手機網路順暢後，點擊「重新 AI 辨識」。',
+          detail: hasAnyProxy ? '請確認手機網路順暢（部分公司 Wi-Fi 或擋廣告外掛可能封鎖 workers.dev），並確認 Cloudflare Worker 已點選 Deploy。' : '請確認目前手機網路順暢後，點擊「重新 AI 辨識」。',
           needKey: false
         };
       }
@@ -3255,7 +3464,6 @@
         const loadingSub = document.getElementById('ai-loading-sub');
         if (loadingSub) loadingSub.textContent = `極速模型 ${model} 解析中…`;
 
-        // Try with low/zero thinking config first; if model rejects thinkingConfig with HTTP 400, retry once without thinkingConfig
         for (const useThinkingCfg of [true, false]) {
           const payload = {
             contents: baseContents,
@@ -3263,7 +3471,7 @@
           };
           const { url, options } = buildGeminiRequest(model, apiKey, payload);
           try {
-            const res = await fetchWithTimeout(url, options, 15000);
+            const res = await fetchWithTimeout(url, options, 20000);
             captureQuotaHeaders(res);
             if (res.ok) {
               const json = await res.json();
@@ -3276,17 +3484,14 @@
             lastErr = new Error(`HTTP ${res.status} (${model}): ${errText.slice(0, 160)}`);
             const errLower = errText.toLowerCase();
 
-            // 若是雲端中繼站回傳的每日上限或組態錯誤，立刻中止，不重複嘗試其他模型
-            if (errText.includes('DAILY_LIMIT_EXCEEDED') || errText.includes('WORKER_KEY_MISSING') || errText.includes('ORIGIN_NOT_ALLOWED')) {
+            if (errText.includes('DAILY_LIMIT_EXCEEDED') || errText.includes('GLOBAL_LIMIT_EXCEEDED') || errText.includes('WORKER_KEY_MISSING') || errText.includes('ORIGIN_NOT_ALLOWED')) {
               throw lastErr;
             }
 
-            // Retry same model without thinkingConfig if parameter isn't accepted by this model
             if (useThinkingCfg && res.status === 400 && (errLower.includes('thinking') || errLower.includes('level') || errLower.includes('budget') || errLower.includes('invalid_argument'))) {
               continue;
             }
 
-            // Fallback to next model on 404, 429, 5xx, or model-specific 400
             const shouldFallback = res.status === 404 || res.status === 429 || (res.status >= 500 && res.status < 600) || (res.status === 400 && errLower.includes('model'));
             if (shouldFallback) {
               if (queue.length === 0 && !discovered && (apiKey || getActiveProxyUrl())) {
@@ -3299,7 +3504,7 @@
             throw lastErr;
           } catch (e) {
             if (e?.name === 'AbortError') {
-              lastErr = new Error(`HTTP 504 (${model}): 模型回應逾時（>15秒），已自動切換`);
+              lastErr = new Error(`HTTP 504 (${model}): 模型回應逾時（>20秒），已自動切換`);
               if (queue.length === 0 && !discovered && (apiKey || getActiveProxyUrl())) {
                 discovered = true;
                 const extra = await discoverAvailableGeminiModels(apiKey, tried);
@@ -3350,10 +3555,10 @@
             nameOrig: i.nameOrig || i.nameOriginal || i.originalName || '',
             qty: Math.max(1, Number(i.qty) || 1),
             price: Number(i.price) || 0,
-            owner: '自己',
+            owner: frequentOwners[0] || '自己',
             taxRate: Number(i.taxRate) === 8 ? 8 : (Number(i.taxRate) === 10 ? 10 : undefined)
           }))
-        : [{ nameZh: '', nameOrig: '', qty: 1, price: '', owner: '自己', taxRate: 10 }];
+        : [{ nameZh: '', nameOrig: '', qty: 1, price: '', owner: frequentOwners[0] || '自己', taxRate: 10 }];
 
       const inferredTax = inferReceiptTaxRate(mappedItems, ai.category || document.getElementById('ed-category').value, ai.taxRate);
       edItems = inferredTax.items;
@@ -3381,11 +3586,10 @@
       updateEditorLiveCalc();
 
       const timeNote = elapsedSec ? `耗時 ${elapsedSec} 秒 · ` : '';
-      const quotaNote = lastQuotaInfo.limit !== null ? ` · 今日剩餘 ${lastQuotaInfo.remaining}/${lastQuotaInfo.limit} 次` : '';
       setAiStatusBanner(
         'success',
         `✨ AI 辨識完成！已自動填入店名、日期與 ${rawItems.length} 筆品項`,
-        `${timeNote}模型：${modelUsed}${quotaNote} · 已自動配對旅程並抓取 ${dateStr} 匯率（1 ${cur} = ${rate} TWD）`,
+        `${timeNote}模型：${modelUsed} · 已自動配對旅程並抓取 ${dateStr} 匯率（1 ${cur} = ${rate} TWD）`,
         false,
         false
       );
@@ -3474,7 +3678,7 @@
             nameOrig: i.nameOrig || i.nameOriginal || i.originalName || '',
             qty: Math.max(1, Number(i.qty) || 1),
             price: Number(i.price) || 0,
-            owner: '自己',
+            owner: frequentOwners[0] || '自己',
             taxRate: Number(i.taxRate) === 8 ? 8 : (Number(i.taxRate) === 10 ? 10 : undefined)
           }));
           const inferredQueueTax = inferReceiptTaxRate(mappedQueueItems, ai.category || '藥妝購物', ai.taxRate);
@@ -3493,6 +3697,7 @@
           await idbDelete('queue', q.id);
           offlineQueue = offlineQueue.filter((x) => x.id !== q.id);
           done++;
+          backupMeta.sinceCount = (Number(backupMeta.sinceCount) || 0) + 1;
         } catch (e) {}
       }
       saveAllData();
@@ -3500,6 +3705,7 @@
       document.getElementById('ai-loading-title').textContent = 'Gemini AI 正在解析收據...';
       renderAll();
       updateIDBStats();
+      renderBackupReminder();
       showToast(`批次完成 ${done} 筆收據辨識`);
     }
 
@@ -3668,7 +3874,44 @@
       showToast('已刪除旅程，收據已轉為未歸類');
     }
 
-    // ==================== CREDIT CARDS & COUNTRIES CRUD ====================
+    // ==================== CREDIT CARDS, COUNTRIES & FREQUENT OWNERS CRUD ====================
+    function renderSettingsOwners() {
+      const summary = document.getElementById('set-owners-summary');
+      const chipsWrap = document.getElementById('settings-owners-chips');
+      if (summary) summary.textContent = `已設定 ${frequentOwners.length} 位常用對象・點擊展開管理`;
+      if (chipsWrap) {
+        chipsWrap.innerHTML = frequentOwners.map((name, idx) => `
+          <span class="text-[11px] pl-2.5 pr-1.5 py-1 rounded-full sub-card font-medium inline-flex items-center gap-1.5">
+            <span>👤 ${esc(name)}</span>
+            ${name !== '自己' ? `<button type="button" onclick="removeFrequentOwner(${idx})" aria-label="移除 ${esc(name)}" class="w-4 h-4 rounded-full btn-sec text-[10px] font-bold flex items-center justify-center t-red">✕</button>` : ''}
+          </span>
+        `).join('');
+      }
+    }
+
+    function addFrequentOwner() {
+      const inp = document.getElementById('custom-owner-input');
+      const name = (inp?.value || '').trim();
+      if (!name) { showToast('請輸入親友暱稱'); return; }
+      if (frequentOwners.includes(name)) { showToast('名單中已有此對象'); return; }
+      frequentOwners.push(name);
+      if (inp) inp.value = '';
+      saveAllData();
+      renderSettingsOwners();
+      if (document.getElementById('editor-sheet')?.classList.contains('open')) renderEdItemsList();
+      showToast(`已新增「${name}」至常用名單`);
+    }
+
+    function removeFrequentOwner(idx) {
+      const removed = frequentOwners[idx];
+      if (!removed || removed === '自己') return;
+      frequentOwners.splice(idx, 1);
+      saveAllData();
+      renderSettingsOwners();
+      if (document.getElementById('editor-sheet')?.classList.contains('open')) renderEdItemsList();
+      showToast(`已移除「${removed}」`);
+    }
+
     function renderSettingsCards() {
       const defCard = cards.find((c) => c.isDefault) || cards[0];
       document.getElementById('set-cards-summary').textContent = cards.length
@@ -3693,6 +3936,8 @@
           <button onclick="openCardEditor(null)" class="tactile px-4 py-2 rounded-xl bg-sky-500 text-white text-xs font-bold">＋ 新增第一張信用卡</button>
         </div>
       `;
+
+      renderSettingsOwners();
     }
 
     function openCardEditor(cid) {
@@ -3805,66 +4050,37 @@
       a.click();
     }
 
-    // ==================== SETTINGS, EXPORT & IMPORT ====================
-    function renderAiQuotaUI(offline = false, customMsg = '') {
-      const disp = document.getElementById('ai-quota-display');
-      const bar = document.getElementById('ai-quota-bar');
-      const resetText = document.getElementById('ai-quota-reset-text');
-      if (!disp || !bar || !resetText) return;
-
-      if (lastQuotaInfo.limit !== null) {
-        const lim = Math.max(1, Number(lastQuotaInfo.limit) || 1);
-        const rem = Math.max(0, Number(lastQuotaInfo.remaining) || 0);
-        const pct = Math.max(0, Math.min(100, Math.round((rem / lim) * 100)));
-        disp.textContent = `${rem} / ${lim} 次`;
-        disp.className = `text-lg font-extrabold num ${rem === 0 ? 't-red' : pct <= 20 ? 't-amber' : 't-blue'}`;
-        bar.style.width = `${pct}%`;
-        bar.className = `h-full rounded-full transition-all duration-500 ${rem === 0 ? 'bg-rose-500' : pct <= 20 ? 'bg-amber-400' : 'bg-sky-500'}`;
-        resetText.textContent = rem === 0
-          ? '今日額度已用完・明日 00:00（台灣時間）自動重置'
-          : '每日 00:00（台灣時間）自動重置';
-      } else if (offline) {
-        disp.textContent = '-- / --';
-        disp.className = 'text-lg font-extrabold num t-muted';
-        bar.style.width = '0%';
-        resetText.textContent = customMsg || '目前無法取得剩餘次數・請確認已部署至 GitHub Pages 後重試';
+    // ==================== BACKUP REMINDER, STORAGE, EXPORT & IMPORT ====================
+    function renderBackupReminder() {
+      const banner = document.getElementById('backup-reminder-banner');
+      const desc = document.getElementById('backup-reminder-desc');
+      if (!banner || !desc) return;
+      if (receipts.length < 5) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const now = Date.now();
+      if (backupMeta.snoozedUntil && now < backupMeta.snoozedUntil) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const daysSince = backupMeta.lastBackupAt ? Math.floor((now - backupMeta.lastBackupAt) / 86400000) : 99;
+      const sinceCount = Number(backupMeta.sinceCount) || 0;
+      if (sinceCount >= 15 || daysSince >= 7) {
+        desc.textContent = sinceCount >= 15
+          ? `距離上次備份已新增 ${sinceCount} 筆收據，建議存一份完整 JSON 至 iCloud Drive 確保資料安全。`
+          : `已超過 ${daysSince} 天未備份（目前共 ${receipts.length} 筆收據），建議存一份備份以防換機或誤刪。`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
       }
     }
 
-    async function refreshCloudQuota(notify = false) {
-      const activeProxy = getActiveProxyUrl();
-      if (!activeProxy) return;
-      try {
-        // 使用純 GET 查詢參數（不帶自訂標頭），避免瀏覽器觸發多餘的 CORS 預檢請求
-        const query = clientId ? `?cid=${encodeURIComponent(clientId)}` : '';
-        const res = await fetchWithTimeout(`${activeProxy}/health${query}`, { method: 'GET' }, 8000);
-        captureQuotaHeaders(res);
-        if (res.ok) {
-          const data = await res.json().catch(() => null);
-          if (data && typeof data.dailyLimit === 'number' && typeof data.remaining === 'number') {
-            lastQuotaInfo = { limit: data.dailyLimit, remaining: data.remaining, resetAt: data.resetAt || '' };
-            renderAiQuotaUI();
-          }
-          if (notify && lastQuotaInfo.limit !== null) {
-            showToast(`今日剩餘 ${lastQuotaInfo.remaining} / ${lastQuotaInfo.limit} 次`);
-          }
-          return;
-        }
-        if (res.status === 403) {
-          renderAiQuotaUI(true, '此網域未列入中繼站 ALLOWED_ORIGINS 白名單（請於 GitHub Pages 開啟）');
-          if (notify) showToast('網域未在白名單內（HTTP 403）');
-          return;
-        }
-        renderAiQuotaUI(true, `中繼站回應異常（HTTP ${res.status}）`);
-        if (notify) showToast(`無法更新剩餘次數（HTTP ${res.status}）`);
-      } catch {
-        const isSandbox = !window.location.origin || window.location.origin === 'null' || /usercontent|sandbox|localhost/i.test(window.location.origin);
-        const hint = isSandbox
-          ? '預覽視窗受安全沙盒或網域白名單限制・請於 GitHub Pages 網址開啟使用'
-          : '連線受阻・請確認 Cloudflare Worker 已點選 Deploy 且 ALLOWED_ORIGINS 設定正確';
-        renderAiQuotaUI(true, hint);
-        if (notify) showToast(isSandbox ? '請於 GitHub Pages 正式網址測試雲端連線' : '無法連線中繼站，請確認 Worker 已部署');
-      }
+    function snoozeBackupReminder() {
+      backupMeta.snoozedUntil = Date.now() + 3 * 86400000;
+      saveAllData();
+      renderBackupReminder();
+      showToast('將於 3 天後再次提醒備份');
     }
 
     async function updateIDBStats() {
@@ -3898,11 +4114,16 @@
     }
 
     async function exportJSON(withPhotos) {
-      const payload = { trips, receipts, cards, countries, theme, images: withPhotos ? await idbGetAll('images') : [] };
+      const payload = { trips, receipts, cards, countries, frequentOwners, theme, images: withPhotos ? await idbGetAll('images') : [] };
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
       a.download = `旅遊記帳備份_${withPhotos ? '含照片_' : ''}${todayStr()}.json`;
       a.click();
+      backupMeta.lastBackupAt = Date.now();
+      backupMeta.sinceCount = 0;
+      backupMeta.snoozedUntil = 0;
+      saveAllData();
+      renderBackupReminder();
       showToast(withPhotos ? '已匯出完整 JSON 備份（含照片）' : '已匯出輕量 JSON 備份');
     }
 
@@ -3916,13 +4137,17 @@
         if (Array.isArray(data.receipts)) receipts = data.receipts;
         if (Array.isArray(data.cards)) cards = data.cards;
         if (Array.isArray(data.countries)) countries = data.countries;
+        if (Array.isArray(data.frequentOwners) && data.frequentOwners.length) frequentOwners = data.frequentOwners;
         if (data.theme && Array.isArray(data.theme.colors)) { theme = { ...DEFAULT_THEME, ...data.theme }; applyTheme(); syncThemeInputs(); }
         if (Array.isArray(data.images)) {
           for (const img of data.images) await idbPut('images', img);
         }
+        backupMeta.lastBackupAt = Date.now();
+        backupMeta.sinceCount = 0;
         saveAllData();
         renderAll();
         updateIDBStats();
+        renderBackupReminder();
         showToast('已成功還原備份資料');
       } catch {
         showToast('JSON 檔案格式錯誤');

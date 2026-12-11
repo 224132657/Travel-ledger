@@ -220,10 +220,13 @@
       box-sizing: border-box;
     }
     select.glass-input.compact-select {
+      -webkit-appearance: none;
+      appearance: none;
       height: 36px;
       min-height: 36px;
-      padding-top: 0;
-      padding-bottom: 0;
+      padding: 0 22px;
+      text-align: center;
+      text-align-last: center;
     }
     input[type="date"].glass-input {
       -webkit-appearance: none;
@@ -3066,16 +3069,19 @@
           ${it.nameOrig && it.nameOrig !== it.nameZh ? `<p class="text-[10px] t-muted px-1 truncate">原文：${esc(it.nameOrig)}</p>` : ''}
           <div class="grid grid-cols-12 gap-2">
             <div class="col-span-5 min-w-0">
-              <label class="text-[10px] t-muted block mb-0.5 whitespace-nowrap">金額 (${esc(curLabel)})</label>
-              <input type="number" step="any" value="${it.price ?? ''}" placeholder="0" oninput="edItems[${i}].price=Number(this.value)||0; updateEditorLiveCalc()" class="w-full h-9 px-2.5 rounded-xl glass-input text-xs font-bold text-right num" />
+              <label class="text-[10px] t-muted block mb-0.5 text-center whitespace-nowrap">金額 (${esc(curLabel)})</label>
+              <input type="number" step="any" value="${it.price ?? ''}" placeholder="0" oninput="edItems[${i}].price=Number(this.value)||0; updateEditorLiveCalc()" class="w-full h-9 px-2.5 rounded-xl glass-input text-xs font-bold text-center num" />
             </div>
             <div class="col-span-3 min-w-0">
-              <label class="text-[10px] t-muted block mb-0.5 whitespace-nowrap">數量</label>
-              <input type="number" min="1" value="${it.qty || 1}" oninput="edItems[${i}].qty=Math.max(1,Number(this.value)||1)" class="w-full h-9 px-2 rounded-xl glass-input text-xs text-center num" />
+              <label class="text-[10px] t-muted block mb-0.5 text-center whitespace-nowrap">數量</label>
+              <input type="number" min="1" value="${it.qty || 1}" oninput="edItems[${i}].qty=Math.max(1,Number(this.value)||1)" class="w-full h-9 px-2.5 rounded-xl glass-input text-xs text-center num" />
             </div>
             <div class="col-span-4 min-w-0">
-              <label class="text-[10px] t-muted block mb-0.5 whitespace-nowrap">歸屬人</label>
-              <select onchange="edItems[${i}].owner=this.value" class="w-full px-2 rounded-xl glass-input compact-select text-xs font-medium">${ownerOpts}</select>
+              <label class="text-[10px] t-muted block mb-0.5 text-center whitespace-nowrap">歸屬人</label>
+              <div class="relative">
+                <select onchange="edItems[${i}].owner=this.value" class="w-full rounded-xl glass-input compact-select text-xs font-medium text-center">${ownerOpts}</select>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 t-muted"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </div>
             </div>
           </div>
         </div>
@@ -3432,13 +3438,21 @@
       const prompt = `解析此旅遊收據並直接回傳純JSON：
 - 日本令和年轉西元(R8=2026)，date格式YYYY-MM-DD。
 - countryCode用2碼ISO(JP/KR/TH/US/EU/TW)，currency用3碼ISO(JPY/KRW/THB/USD/EUR/TWD)。
-- category限選：藥妝購物、美食餐飲、服飾精品、交通移動、住宿飯店、景點門票、超商雜貨、其他消費。
+- category須依店名與購買品項精準擇一填入：
+  「藥妝購物」=藥妝店/醫藥/保健品/化妝保養品/日用品；
+  「美食餐飲」=餐廳/咖啡廳/小吃/飲料/甜點/餅乾巧克力仙貝等食品與伴手禮零食；
+  「服飾精品」=服裝/鞋包/配件/眼鏡/精品；
+  「交通移動」=電車/新幹線/地鐵/巴士/計程車/機票/租車/IC卡儲值；
+  「住宿飯店」=飯店/旅館/民宿/溫泉住宿；
+  「景點門票」=樂園/美術館/展望台/水族館/票券體驗；
+  「超商雜貨」=便利商店(7-11/Lawson/FamilyMart)/超市/百元店/一般生活雜貨；
+  「其他消費」=電器/玩具公仔/書籍/寄物櫃等其他項目。
 - paymentMethod限選：credit、cash、ic、mobile。
 - totalAmount填含稅總額純數字；taxFreeEligible填是否為日本可退稅購物(boolean)。
 - 日本稅率：凡食品、零食、餅乾、仙貝、蝦餅、薯條、蛋糕、巧克力、糖果、無酒精飲料、泡麵、調味料、機場/名產伴手禮食品（如薯條三兄弟/じゃがポックル、白色戀人、ROYCE、蝦仙貝等；注意「10袋入/袋入り」是食品包裝並非購物袋）均為8；酒類、單獨購買的購物袋(レジ袋/紙袋)、醫藥品、化妝品、服飾、雜貨、電器或餐廳內用為10。整張皆食品填8、皆一般填10、混合填"mixed"，每項item標註taxRate(8或10)。
 - items列出所有商品：繁中name、原文nameOrig、qty、price、taxRate。
 - 模糊欄位(storeName/date/totalAmount)放lowConfidenceFields。
-格式：{"countryCode":"JP","currency":"JPY","storeNameOriginal":"","storeNameZh":"","date":"YYYY-MM-DD","category":"藥妝購物","totalAmount":0,"paymentMethod":"credit","taxFreeEligible":false,"taxRate":10,"lowConfidenceFields":[],"items":[{"nameOrig":"","name":"","qty":1,"price":0,"taxRate":10}]}`;
+格式：{"countryCode":"JP","currency":"JPY","storeNameOriginal":"","storeNameZh":"","date":"YYYY-MM-DD","category":"八選一分類","totalAmount":0,"paymentMethod":"credit","taxFreeEligible":false,"taxRate":10,"lowConfidenceFields":[],"items":[{"nameOrig":"","name":"","qty":1,"price":0,"taxRate":10}]}`;
 
       const baseContents = [{
         parts: [
@@ -3527,11 +3541,63 @@
       return '信用卡';
     }
 
+    // 正規化並雙重校正 AI 回傳的消費分類（對應現有 8 大分類，避免誤套預設藥妝購物）
+    function normalizeReceiptCategory(aiCategory, storeName = '', items = []) {
+      const VALID = ['藥妝購物', '美食餐飲', '服飾精品', '交通移動', '住宿飯店', '景點門票', '超商雜貨', '其他消費'];
+      const rawCat = String(aiCategory || '').trim();
+      let mapped = VALID.includes(rawCat) ? rawCat : '';
+
+      if (!mapped && rawCat) {
+        if (/(藥妝|薬局|美妝|保健|醫藥|藥品|drug|pharmacy|cosmetic)/i.test(rawCat)) mapped = '藥妝購物';
+        else if (/(美食|餐飲|飲食|食品|餐廳|咖啡|甜點|零食|伴手禮|名產|food|dining|restaurant|snack|souvenir)/i.test(rawCat)) mapped = '美食餐飲';
+        else if (/(服飾|服裝|鞋|包|精品|配件|fashion|apparel|clothing)/i.test(rawCat)) mapped = '服飾精品';
+        else if (/(交通|車票|鐵路|地鐵|機票|移動|transport|transit|train|taxi)/i.test(rawCat)) mapped = '交通移動';
+        else if (/(住宿|飯店|旅館|民宿|酒店|hotel|lodging|stay)/i.test(rawCat)) mapped = '住宿飯店';
+        else if (/(景點|門票|樂園|展覽|票券|ticket|attraction|museum)/i.test(rawCat)) mapped = '景點門票';
+        else if (/(超商|便利|超市|雜貨|百元|convenience|grocery|mart|supermarket)/i.test(rawCat)) mapped = '超商雜貨';
+        else mapped = '其他消費';
+      }
+
+      const storeText = String(storeName || '').toLowerCase();
+      const itemText = (items || []).map((i) => `${i.name || i.nameZh || ''} ${i.nameOrig || i.nameOriginal || ''}`).join(' ').toLowerCase();
+      const allText = `${storeText} ${itemText}`;
+
+      const hasDrugstore = /(松本清|マツモトキヨシ|大國|ダイコク|sundrug|サンドラッグ|tsuruha|ツルハ|welcia|ウエルシア|cocokara|ココカラ|sugidrug|スギ薬局|薬局|ドラッグ|drugstore|pharmacy|醫藥|医薬品|維他命|合利他命|眼藥水|貼布|止痛藥|感冒藥|胃藥|面膜|化妝水|乳液|防曬|卸妝|洗髮|洗面乳)/i.test(allText);
+
+      const inferFromContent = () => {
+        if (/(hotel|飯店|酒店|旅館|民宿|inn|resort|hostel|apa|東橫|toyoko|dormy|溫泉宿)/i.test(storeText)) return '住宿飯店';
+        if (/(jr東日本|jr西日本|jr東海|新幹線|metro|地鐵|地鉄|電車|skyliner|haruka|nex|suica|pasmo|icoca|計程車|taxi|uber|巴士|bus|航空|airline|租車|rent-a-car)/i.test(allText)) return '交通移動';
+        if (/(disney|迪士尼|usj|環球影城|美術館|博物館|museum|水族館|aquarium|skytree|晴空塔|展望台|teamlab|shibuya sky|門票|入場券)/i.test(allText)) return '景點門票';
+        if (hasDrugstore) return '藥妝購物';
+        if (/(uniqlo|優衣庫|gu\b|zara|h&m|nike|adidas|beams|abc-mart|chanel|gucci|prada|dior|hermes|porter|coach|jins|zoff|服飾|外套|上衣|長褲|短褲|裙子|球鞋|皮鞋|包包|背包|精品|飾品)/i.test(allText)) return '服飾精品';
+        if (/(7-eleven|7-11|seven-eleven|lawson|ローソン|familymart|ファミリーマート|全家|ministop|daiso|大創|seria|can do|業務スーパー|超級市場|超市|スーパー|aeon|don quijote|唐吉訶德|ドン・キホーテ)/i.test(storeText)) return '超商雜貨';
+        if (/(拉麵|ラーメン|壽司|すし|スシ|燒肉|焼肉|居酒屋|咖啡|cafe|coffee|starbucks|星巴克|麥當勞|吉野家|松屋|すき家|食堂|餐廳|甜點|蛋糕|餅乾|仙貝|蝦餅|薯條|洋芋片|巧克力|糖果|零食|伴手禮|名產|和菓子|洋菓子|銘菓|麵包|抹茶|牛奶|牛乳|冰淇淋|カルビー|calbee|じゃがポックル|ロイズ|royce|白い恋人|白色戀人|東京ばな奈|cheesecake|cookie|chocolate|snack)/i.test(allText)) return '美食餐飲';
+        return '';
+      };
+
+      // 若 AI 明確判為非藥妝/非其他，直接尊重 AI 判斷；若為空、其他消費，或疑似誤套預設「藥妝購物」且完全無藥妝關鍵字，則自動修正
+      if (mapped && mapped !== '藥妝購物' && mapped !== '其他消費') {
+        return mapped;
+      }
+      if (mapped === '藥妝購物' && hasDrugstore) {
+        return '藥妝購物';
+      }
+      const inferred = inferFromContent();
+      return inferred || mapped || '其他消費';
+    }
+
     async function applyAiResultToEditor(ai, modelUsed, elapsedSec = null) {
       const cCode = (ai.countryCode || 'JP').toUpperCase();
       const validCountry = countries.some((c) => c.code === cCode) ? cCode : 'JP';
       const cur = ai.currency || getCountry(validCountry).currency;
       const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(ai.date || '') ? ai.date : todayStr();
+
+      const rawItems = Array.isArray(ai.items) ? ai.items : [];
+      const resolvedCategory = normalizeReceiptCategory(
+        ai.category,
+        `${ai.storeNameZh || ''} ${ai.storeNameOriginal || ai.storeNameOrig || ''}`,
+        rawItems
+      );
 
       document.getElementById('editor-title').textContent = '✨ 確認 AI 辨識結果';
       document.getElementById('ed-store-zh').value = ai.storeNameZh || ai.storeNameOriginal || ai.storeNameOrig || '';
@@ -3539,7 +3605,7 @@
       document.getElementById('ed-date').value = dateStr;
       document.getElementById('ed-country').value = validCountry;
       document.getElementById('ed-cur-label').textContent = getCountry(validCountry).currency;
-      if (ai.category) document.getElementById('ed-category').value = ai.category;
+      document.getElementById('ed-category').value = resolvedCategory;
       document.getElementById('ed-total').value = Number(ai.totalAmount) || '';
       document.getElementById('ed-payment').value = mapAiPaymentMethod(ai.paymentMethod);
 
@@ -3548,7 +3614,6 @@
         setAccOpen('ed-tax', true, false);
       }
 
-      const rawItems = Array.isArray(ai.items) ? ai.items : [];
       const mappedItems = rawItems.length
         ? rawItems.map((i) => ({
             nameZh: i.name || i.nameZh || i.itemName || i.title || i.productName || i.description || i.nameOrig || i.nameOriginal || '',
@@ -3560,7 +3625,7 @@
           }))
         : [{ nameZh: '', nameOrig: '', qty: 1, price: '', owner: frequentOwners[0] || '自己', taxRate: 10 }];
 
-      const inferredTax = inferReceiptTaxRate(mappedItems, ai.category || document.getElementById('ed-category').value, ai.taxRate);
+      const inferredTax = inferReceiptTaxRate(mappedItems, resolvedCategory, ai.taxRate);
       edItems = inferredTax.items;
       document.getElementById('ed-tax-rate').value = String(inferredTax.taxRate);
       const taxHintEl = document.getElementById('ed-tax-auto-hint');
@@ -3681,13 +3746,18 @@
             owner: frequentOwners[0] || '自己',
             taxRate: Number(i.taxRate) === 8 ? 8 : (Number(i.taxRate) === 10 ? 10 : undefined)
           }));
-          const inferredQueueTax = inferReceiptTaxRate(mappedQueueItems, ai.category || '藥妝購物', ai.taxRate);
+          const resolvedQueueCategory = normalizeReceiptCategory(
+            ai.category,
+            `${ai.storeNameZh || ''} ${ai.storeNameOriginal || ai.storeNameOrig || ''}`,
+            mappedQueueItems
+          );
+          const inferredQueueTax = inferReceiptTaxRate(mappedQueueItems, resolvedQueueCategory, ai.taxRate);
           receipts.unshift({
             id, tripId: matchedTrip ? matchedTrip.id : '',
             countryCode: ai.countryCode || 'JP', currency: ai.currency || 'JPY',
             storeNameZh: ai.storeNameZh || ai.storeNameOriginal || ai.storeNameOrig || '未命名商店',
             storeNameOrig: ai.storeNameOriginal || ai.storeNameOrig || '', date: ai.date || todayStr(),
-            category: ai.category || '藥妝購物', totalAmount: Number(ai.totalAmount) || 0,
+            category: resolvedQueueCategory, totalAmount: Number(ai.totalAmount) || 0,
             exchangeRate: rate, paymentMethod: mapAiPaymentMethod(ai.paymentMethod),
             cardId: defCard?.id || '', feeRate: defCard?.feeRate ?? 1.5, cashbackRate: defCard?.cashbackRate ?? 0,
             taxMode: (ai.taxFreeEligible || ai.taxEligible) ? 'new_refund' : 'none', taxRate: inferredQueueTax.taxRate,

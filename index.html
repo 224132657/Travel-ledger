@@ -1023,7 +1023,7 @@
           </div>
           <div class="min-w-0">
             <label class="text-[11px] t-secondary block mb-1">消費分類</label>
-            <select id="ed-category" class="w-full px-3 rounded-xl glass-input text-xs">
+            <select id="ed-category" onchange="updateEditorLiveCalc()" class="w-full px-3 rounded-xl glass-input text-xs">
               <option value="藥妝購物">💊 藥妝購物</option>
               <option value="美食餐飲">🍜 美食餐飲</option>
               <option value="服飾精品">🛍️ 服飾精品</option>
@@ -1082,7 +1082,7 @@
         <!-- Collapsible 2026 Japan Tax-Free -->
         <div class="sub-card rounded-2xl p-3.5">
           <div onclick="toggleAcc('ed-tax', false)" class="flex items-center justify-between gap-2 cursor-pointer select-none">
-            <span class="text-xs font-bold t-primary">🛂 2026 日本退稅設定（先付後退）</span>
+            <span class="text-xs font-bold t-primary truncate">🛂 2026 日本退稅設定（先付後退）<span id="ed-tax-status-pill" class="ml-1.5 text-[10px] font-bold"></span></span>
             <svg id="chev-ed-tax" width="16" height="16" class="acc-chevron w-4 h-4 t-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
           </div>
           <div id="acc-ed-tax" class="acc-body">
@@ -1091,6 +1091,7 @@
                 <option value="none">一般含稅（無退稅）</option>
                 <option value="new_refund">🛂 申請出境退稅（2026 新制先付後退）</option>
               </select>
+              <div id="ed-tax-threshold-hint" class="hidden rounded-xl px-2.5 py-2 text-[10px] flex items-center justify-between gap-2"></div>
               <div id="ed-tax-details" class="hidden space-y-2.5">
                 <div>
                   <div class="flex items-center justify-between mb-1">
@@ -1875,6 +1876,75 @@
         return { taxRate: 'mixed', items: normalizedItems, reason: '偵測到同時包含 8% 食品與 10% 一般商品，已自動採混合稅率計算' };
       }
       return { taxRate: 10, items: normalizedItems.map((it) => ({ ...it, taxRate: 10 })), reason: '偵測為一般商品（藥妝／服飾／雜貨等），已自動套用 10% 消費稅率' };
+    }
+
+    // 精準反推含稅總額對應的「未稅金額」（支援 8%、10% 與 8%+10% 混合稅率）
+    function calcTaxExcludedAmount(totalAmount, taxRate, items = []) {
+      const amt = Number(totalAmount) || 0;
+      if (amt <= 0) return 0;
+      if (taxRate === 'mixed' && Array.isArray(items) && items.length > 0) {
+        const itemSum = items.reduce((s, it) => s + (Number(it.price) || 0), 0);
+        if (itemSum > 0) {
+          const rawExcl = items.reduce((s, it) => {
+            const p = Number(it.price) || 0;
+            const tr = Number(it.taxRate) === 8 ? 8 : 10;
+            return s + p / (1 + tr / 100);
+          }, 0);
+          return Math.round(rawExcl * (amt / itemSum));
+        }
+      }
+      const tr = Number(taxRate) === 8 ? 8 : 10;
+      return Math.round(amt / (1 + tr / 100));
+    }
+
+    // 判斷是否為日本現場內用餐廳（餐廳內用不得退稅，外帶包裝伴手禮零食則可）
+    function isLikelyDineInReceipt(storeText = '', items = [], category = '') {
+      if (category !== '美食餐飲') return false;
+      const itemText = (items || []).map((i) => `${i.nameZh || ''} ${i.nameOrig || ''}`).join(' ');
+      const fullText = `${storeText} ${itemText}`.toLowerCase();
+      const packagedSouvenirRe = /(伴手禮|お土産|免税|tax[\s-]*free|fasola|royce|calbee|餅乾|仙貝|蝦餅|薯條|洋芋片|巧克力|禮盒|盒裝|袋入|菓子|クッキー|せんべい|じゃがポックル|ロイズ)/i;
+      if (packagedSouvenirRe.test(fullText)) return false;
+      const dineInRe = /(內用|イートイン|店内飲食|拉麵|ラーメン|壽司|寿司|燒肉|焼肉|居酒屋|食堂|餐廳|レストラン|火鍋|すき焼き|しゃぶしゃぶ|定食|丼|烏龍麵|うどん|そば|居酒屋|串燒|炸豬排|とんかつ|牛排|ハンバーグ|cafe|coffee|星巴克|starbucks|咖啡廳|酒吧|bar|お通し|席料)/i;
+      return dineInRe.test(fullText);
+    }
+
+    // 綜合判斷日本收據是否符合「未稅 ¥5,000」退稅資格（AI 語意 + 數學嚴格校驗）
+    function evaluateJapanTaxFree({ countryCode, currency, totalAmount, taxRate, items = [], category = '', storeText = '', aiTaxFreeEligible = null, aiIsDineIn = false }) {
+      const isJp = countryCode === 'JP' && (!currency || currency === 'JPY');
+      const excludedAmt = isJp ? calcTaxExcludedAmount(totalAmount, taxRate, items) : 0;
+      if (!isJp) {
+        return { eligible: false, mode: 'none', excludedAmt: 0, shortTag: '' };
+      }
+      if (['交通移動', '住宿飯店', '景點門票'].includes(category)) {
+        return { eligible: false, mode: 'none', excludedAmt, shortTag: '交通／住宿／門票不適用退稅' };
+      }
+      if (aiIsDineIn || isLikelyDineInReceipt(storeText, items, category)) {
+        return { eligible: false, mode: 'none', excludedAmt, shortTag: '餐飲內用不適用退稅' };
+      }
+      if (excludedAmt < 5000) {
+        const diff = 5000 - excludedAmt;
+        return {
+          eligible: false,
+          mode: 'none',
+          excludedAmt,
+          shortTag: `未稅約 ¥${fmtNum(excludedAmt)}（未滿 ¥5,000 免稅門檻，尚差 ¥${fmtNum(diff)}）`
+        };
+      }
+      // 未稅滿 ¥5,000：若為超商／其他消費且 AI 明確判為無免稅，保留一般含稅並由提示讓用戶一鍵切換
+      if ((category === '超商雜貨' || category === '其他消費') && aiTaxFreeEligible === false) {
+        return {
+          eligible: false,
+          mode: 'none',
+          excludedAmt,
+          shortTag: `未稅約 ¥${fmtNum(excludedAmt)}（已達門檻，若該店有免稅可手動開啟）`
+        };
+      }
+      return {
+        eligible: true,
+        mode: 'new_refund',
+        excludedAmt,
+        shortTag: `未稅約 ¥${fmtNum(excludedAmt)}（已達 ¥5,000 門檻，自動開啟退稅）`
+      };
     }
 
     function compressImageFile(file, maxSide = 1280, quality = 0.8) {
@@ -3069,6 +3139,12 @@
       document.getElementById('ed-tax-details').classList.toggle('hidden', document.getElementById('ed-tax-mode').value !== 'new_refund');
       renderEdItemsList();
     }
+    function quickSetEditorTaxMode(mode) {
+      document.getElementById('ed-tax-mode').value = mode;
+      toggleEditorTaxSection();
+      setAccOpen('ed-tax', mode === 'new_refund', false);
+      updateEditorLiveCalc();
+    }
     function onEditorTaxRateChange() {
       const hint = document.getElementById('ed-tax-auto-hint');
       if (hint) hint.classList.add('hidden');
@@ -3121,6 +3197,54 @@
       document.getElementById('live-bill-twd').textContent = `NT$${fmtNum(f.billTwd)}`;
       document.getElementById('live-net-twd').textContent = `NT$${fmtNum(f.netTwd)}`;
       document.getElementById('ed-tax-est-text').textContent = `${fmtNum(f.taxRefundOrig)} ${cur} (≈ NT$${fmtNum(f.taxRefundTwd)})`;
+
+      // 日本未稅 ¥5,000 退稅門檻即時狀態與一鍵切換提示
+      const pillEl = document.getElementById('ed-tax-status-pill');
+      const thHintEl = document.getElementById('ed-tax-threshold-hint');
+      if (pillEl && thHintEl) {
+        if (r.countryCode === 'JP' && cur === 'JPY' && totalAmt > 0) {
+          const exclJpy = calcTaxExcludedAmount(totalAmt, r.taxRate, edItems);
+          const cat = document.getElementById('ed-category')?.value || '';
+          const nonRefundCat = ['交通移動', '住宿飯店', '景點門票'].includes(cat);
+          if (r.taxMode === 'new_refund') {
+            if (exclJpy >= 5000) {
+              pillEl.textContent = '✅ 已達門檻';
+              pillEl.className = 'ml-1.5 text-[10px] font-bold t-green';
+              thHintEl.className = 'rounded-xl px-2.5 py-1.5 text-[10px] flex items-center justify-between gap-2 btn-sec t-green';
+              thHintEl.innerHTML = `<span class="num">✅ 未稅約 ¥${fmtNum(exclJpy)}（已達 ¥5,000 退稅門檻）</span>`;
+              thHintEl.classList.remove('hidden');
+            } else {
+              const diff = 5000 - exclJpy;
+              pillEl.textContent = '⚠️ 未滿 ¥5,000';
+              pillEl.className = 'ml-1.5 text-[10px] font-bold t-amber';
+              thHintEl.className = 'rounded-xl px-2.5 py-1.5 text-[10px] flex items-center justify-between gap-2 bg-amber-500/15 border border-amber-400/40 t-amber';
+              thHintEl.innerHTML = `<span class="num">⚠️ 未稅約 ¥${fmtNum(exclJpy)}，尚差 ¥${fmtNum(diff)} 才滿免稅門檻</span><button type="button" onclick="quickSetEditorTaxMode('none')" class="tactile shrink-0 px-2 py-0.5 rounded-lg bg-amber-400 text-zinc-950 font-bold">改不退稅</button>`;
+              thHintEl.classList.remove('hidden');
+            }
+          } else {
+            if (!nonRefundCat && exclJpy >= 5000) {
+              pillEl.textContent = '💡 滿 ¥5,000 可退稅';
+              pillEl.className = 'ml-1.5 text-[10px] font-bold t-blue';
+              thHintEl.className = 'rounded-xl px-2.5 py-1.5 text-[10px] flex items-center justify-between gap-2 btn-sec t-blue';
+              thHintEl.innerHTML = `<span class="num">💡 未稅約 ¥${fmtNum(exclJpy)} 已達門檻（若店家支援免稅可開啟）</span><button type="button" onclick="quickSetEditorTaxMode('new_refund')" class="tactile shrink-0 px-2 py-0.5 rounded-lg bg-sky-500 text-white font-bold">開啟退稅</button>`;
+              thHintEl.classList.remove('hidden');
+            } else {
+              pillEl.textContent = exclJpy < 5000 ? `未滿 ¥5,000` : '';
+              pillEl.className = 'ml-1.5 text-[10px] font-semibold t-muted';
+              if (exclJpy < 5000 && !nonRefundCat) {
+                thHintEl.className = 'rounded-xl px-2.5 py-1.5 text-[10px] flex items-center justify-between gap-2 btn-sec t-muted';
+                thHintEl.innerHTML = `<span class="num">未稅約 ¥${fmtNum(exclJpy)}（未達 ¥5,000 免稅門檻，差 ¥${fmtNum(5000 - exclJpy)}）</span>`;
+                thHintEl.classList.remove('hidden');
+              } else {
+                thHintEl.classList.add('hidden');
+              }
+            }
+          }
+        } else {
+          pillEl.textContent = '';
+          thHintEl.classList.add('hidden');
+        }
+      }
 
       const mismatchEl = document.getElementById('ed-items-mismatch-hint');
       if (mismatchEl) {
@@ -3618,11 +3742,13 @@
 - category必須依商店與商品實際性質從這8項擇一：
   藥妝購物（藥局/藥妝/美妝保養）、美食餐飲（餐廳/咖啡/零食伴手禮/蛋糕餅乾甜點）、服飾精品（服飾鞋包/百貨精品）、交通移動（電車/新幹線/巴士/計程車/IC卡）、住宿飯店（飯店/旅館/民宿）、景點門票（樂園/展覽/門票）、超商雜貨（7-11/全家/Lawson便利商店）、其他消費。
 - paymentMethod限選：credit、cash、ic、mobile。
-- totalAmount填含稅總額純數字；taxFreeEligible填是否為日本可退稅購物(boolean)。
+- totalAmount填含稅總額純數字。
+- taxFreeEligible：僅在日本(JP)購物且單筆未稅滿¥5000（8%食品含稅≥¥5400、10%一般商品含稅≥¥5500）的可退稅實體商品（藥妝/服飾/百貨/電器/免稅伴手禮零食）填true；若未達未稅¥5000、收據為餐廳內用/交通/住宿/門票，或店家未提供免稅一律填false。
+- isDineIn：若為餐廳/拉麵/燒肉/居酒屋/咖啡廳現場內用飲食填true，外帶伴手禮零食或一般購物填false。
 - 日本稅率：餅乾仙貝薯條巧克力蛋糕飲料零食等食品(※/軽/8%)為8，藥妝服飾雜貨酒類付費塑膠袋為10；整張皆食品填8、皆一般填10、混合填"mixed"，並於每項item標註taxRate(8或10)。
 - items列出所有商品：繁中name、原文nameOrig、qty、price（務必填寫該項總價小計=單價×數量，勿只填單價）、taxRate。
 - 模糊欄位名稱(storeName/date/totalAmount)放lowConfidenceFields。
-格式：{"countryCode":"JP","currency":"JPY","storeNameOriginal":"","storeNameZh":"","date":"YYYY-MM-DD","category":"其他消費","totalAmount":0,"paymentMethod":"credit","taxFreeEligible":false,"taxRate":10,"lowConfidenceFields":[],"items":[{"nameOrig":"","name":"","qty":1,"price":0,"taxRate":10}]}`;
+格式：{"countryCode":"JP","currency":"JPY","storeNameOriginal":"","storeNameZh":"","date":"YYYY-MM-DD","category":"其他消費","totalAmount":0,"paymentMethod":"credit","taxFreeEligible":false,"isDineIn":false,"taxRate":10,"lowConfidenceFields":[],"items":[{"nameOrig":"","name":"","qty":1,"price":0,"taxRate":10}]}`;
 
       const baseContents = [{
         parts: [
@@ -3792,11 +3918,6 @@
       document.getElementById('ed-total').value = Number(ai.totalAmount) || '';
       document.getElementById('ed-payment').value = mapAiPaymentMethod(ai.paymentMethod);
 
-      if (ai.taxFreeEligible || ai.taxEligible) {
-        document.getElementById('ed-tax-mode').value = 'new_refund';
-        setAccOpen('ed-tax', true, false);
-      }
-
       const inferredTax = inferReceiptTaxRate(reconciled.items, resolvedCat, ai.taxRate);
       edItems = inferredTax.items;
       document.getElementById('ed-tax-rate').value = String(inferredTax.taxRate);
@@ -3805,6 +3926,20 @@
         taxHintEl.textContent = `✨ ${inferredTax.reason}`;
         taxHintEl.classList.remove('hidden');
       }
+
+      const taxEval = evaluateJapanTaxFree({
+        countryCode: validCountry,
+        currency: cur,
+        totalAmount: Number(ai.totalAmount) || 0,
+        taxRate: inferredTax.taxRate,
+        items: edItems,
+        category: resolvedCat,
+        storeText: `${storeZh} ${storeOrig}`,
+        aiTaxFreeEligible: ai.taxFreeEligible ?? ai.taxEligible ?? null,
+        aiIsDineIn: Boolean(ai.isDineIn)
+      });
+      document.getElementById('ed-tax-mode').value = taxEval.mode;
+      setAccOpen('ed-tax', taxEval.eligible, false);
 
       edLowConf = Array.isArray(ai.lowConfidenceFields) ? ai.lowConfidenceFields : [];
       ['ed-store-zh', 'ed-date', 'ed-total'].forEach((id) => document.getElementById(id).classList.remove('low-conf-field'));
@@ -3825,10 +3960,11 @@
 
       const timeNote = elapsedSec ? `耗時 ${elapsedSec} 秒 · ` : '';
       const subtotalNote = reconciled.fixedCount > 0 ? ` · 已自動將 ${reconciled.fixedCount} 項單價乘數量換算小計` : '';
+      const taxEvalNote = taxEval.shortTag ? ` · ${taxEval.shortTag}` : '';
       setAiStatusBanner(
         'success',
         `✨ AI 辨識完成！已自動填入店名、日期與 ${rawItems.length} 筆品項`,
-        `${timeNote}模型：${modelUsed} · 分類：${resolvedCat}${subtotalNote} · 已抓取 ${dateStr} 匯率（1 ${cur} = ${rate} TWD）`,
+        `${timeNote}模型：${modelUsed} · 分類：${resolvedCat}${subtotalNote}${taxEvalNote} · 已抓取 ${dateStr} 匯率（1 ${cur} = ${rate} TWD）`,
         false,
         false
       );
@@ -3925,6 +4061,17 @@
           const reconciledQueue = reconcileAiItemSubtotals(mappedQueueItems, Number(ai.totalAmount) || 0);
           const resolvedQueueCat = normalizeReceiptCategory(ai.category, `${storeZh} ${storeOrig}`, reconciledQueue.items);
           const inferredQueueTax = inferReceiptTaxRate(reconciledQueue.items, resolvedQueueCat, ai.taxRate);
+          const queueTaxEval = evaluateJapanTaxFree({
+            countryCode: (ai.countryCode || 'JP').toUpperCase(),
+            currency: ai.currency || 'JPY',
+            totalAmount: Number(ai.totalAmount) || 0,
+            taxRate: inferredQueueTax.taxRate,
+            items: inferredQueueTax.items,
+            category: resolvedQueueCat,
+            storeText: `${storeZh} ${storeOrig}`,
+            aiTaxFreeEligible: ai.taxFreeEligible ?? ai.taxEligible ?? null,
+            aiIsDineIn: Boolean(ai.isDineIn)
+          });
           receipts.unshift({
             id, tripId: matchedTrip ? matchedTrip.id : '',
             countryCode: ai.countryCode || 'JP', currency: ai.currency || 'JPY',
@@ -3933,7 +4080,7 @@
             category: resolvedQueueCat, totalAmount: Number(ai.totalAmount) || 0,
             exchangeRate: rate, paymentMethod: mapAiPaymentMethod(ai.paymentMethod),
             cardId: defCard?.id || '', feeRate: defCard?.feeRate ?? 1.5, cashbackRate: defCard?.cashbackRate ?? 0,
-            taxMode: (ai.taxFreeEligible || ai.taxEligible) ? 'new_refund' : 'none', taxRate: inferredQueueTax.taxRate,
+            taxMode: queueTaxEval.mode, taxRate: inferredQueueTax.taxRate,
             note: '',
             receiptImgId: imgId, itemImgIds: [], lowConf: ai.lowConfidenceFields || [],
             items: inferredQueueTax.items

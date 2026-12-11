@@ -1436,7 +1436,6 @@
       FX_CACHE: 'tl_v6_fx',
       API_KEY: 'tl_v6_apikey',
       PROXY_URL: 'tl_v6_proxy_url',
-      CLIENT_ID: 'tl_v6_client_id',
       OWNERS: 'tl_v6_owners',
       BACKUP_META: 'tl_v6_backup_meta',
       ACC: 'tl_v6_acc'
@@ -1538,11 +1537,9 @@
     let fxCache = {};
     let customApiKey = '';
     let customProxyUrl = '';
-    let clientId = '';
     let frequentOwners = [...DEFAULT_OWNERS];
     let backupMeta = { lastBackupAt: 0, sinceCount: 0, snoozedUntil: 0 };
     let dupConfirmBypass = false;
-    let lastQuotaInfo = { limit: null, remaining: null, resetAt: '' };
     let theme = JSON.parse(JSON.stringify(DEFAULT_THEME));
     let brightnessBaseColors = null;
     let accState = { ...DEFAULT_ACC_STATE };
@@ -1842,7 +1839,7 @@
 
       for (const url of urls) {
         try {
-          const res = await fetch(url);
+          const res = await fetchWithTimeout(url, { method: 'GET' }, 4000);
           if (!res.ok) continue;
           const json = await res.json();
           const val = json?.[curLower]?.twd || json?.rates?.TWD;
@@ -1902,11 +1899,6 @@
 
       customApiKey = (localStorage.getItem(LS_KEYS.API_KEY) || '').trim();
       customProxyUrl = (localStorage.getItem(LS_KEYS.PROXY_URL) || '').trim();
-      clientId = (localStorage.getItem(LS_KEYS.CLIENT_ID) || '').trim();
-      if (!clientId) {
-        clientId = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-        localStorage.setItem(LS_KEYS.CLIENT_ID, clientId);
-      }
 
       try { offlineQueue = await idbGetAll('queue'); } catch { offlineQueue = []; }
 
@@ -3189,34 +3181,20 @@
     // ==================== GEMINI AI RECEIPT SCANNER & OFFLINE QUEUE ====================
     const DEFAULT_AI_PROXY_URL = 'https://travel-ledger.jeoy4710.workers.dev';
 
-    const FAST_MODEL_KEY = 'tl_v7_fast_model';
+    // 極速順位：先試最新 3.5 Flash-Lite，再試 3.8 / 3.6 Flash（全程強制低思考模式，避免掉入預設 HIGH 深度思考）
+    const FAST_MODEL_KEY = 'tl_v8_fast_model';
     const ACTIVE_GEMINI_MODELS = [
       'gemini-3.5-flash-lite',
-      'gemini-3.1-flash-lite',
-      'gemini-2.5-flash-lite',
+      'gemini-3.8-flash',
       'gemini-3.6-flash',
-      'gemini-3.8-flash'
+      'gemini-3.1-flash-lite',
+      'gemini-2.5-flash-lite'
     ];
 
     function getActiveProxyUrl() {
       const builtIn = (DEFAULT_AI_PROXY_URL || '').trim().replace(/\/+$/, '');
       if (builtIn) return builtIn;
       return (customProxyUrl || '').trim().replace(/\/+$/, '');
-    }
-
-    function renderAiQuotaUI() {
-      // Quota UI intentionally omitted per user preference; quota headers are still tracked silently.
-    }
-
-    function captureQuotaHeaders(res) {
-      if (!res?.headers) return;
-      const lim = res.headers.get('X-Quota-Limit');
-      const rem = res.headers.get('X-Quota-Remaining');
-      const rst = res.headers.get('X-Quota-Reset');
-      if (lim !== null && rem !== null) {
-        lastQuotaInfo = { limit: Number(lim), remaining: Number(rem), resetAt: rst || '' };
-        renderAiQuotaUI();
-      }
     }
 
     function getModelFallbackChain() {
@@ -3229,28 +3207,42 @@
       return chain;
     }
 
-    function getGenerationConfigForModel(model, includeThinking = true) {
-      const cfg = {
+    // 依模型世代產生低延遲設定候選（嚴禁在 Gemini 3.x 省略 thinkingConfig 以免退回預設 HIGH 思考耗時 40+ 秒）
+    function getGenerationConfigCandidatesForModel(model) {
+      const base = {
         temperature: 0.1,
+        maxOutputTokens: 2048,
         responseMimeType: 'application/json'
       };
-      if (includeThinking) {
-        if (/gemini-2\.5/i.test(model)) {
-          cfg.thinkingConfig = { thinkingBudget: 0 };
-        } else if (/gemini-3/i.test(model)) {
-          cfg.thinkingConfig = { thinkingLevel: 'minimal' };
-        } else if (/gemini-4/i.test(model)) {
-          cfg.thinkingConfig = { thinkingLevel: 'low' };
-        }
+      if (/gemini-2\.5/i.test(model)) {
+        return [
+          { ...base, thinkingConfig: { thinkingBudget: 0 } },
+          { ...base }
+        ];
       }
-      return cfg;
+      if (/gemini-3\.(6|8)/i.test(model)) {
+        return [
+          { ...base, mediaResolution: 'MEDIA_RESOLUTION_MEDIUM', thinkingConfig: { thinkingLevel: 'LOW' } },
+          { ...base, thinkingConfig: { thinkingLevel: 'LOW' } }
+        ];
+      }
+      if (/gemini-3/i.test(model)) {
+        return [
+          { ...base, mediaResolution: 'MEDIA_RESOLUTION_MEDIUM', thinkingConfig: { thinkingLevel: 'MINIMAL' } },
+          { ...base, thinkingConfig: { thinkingLevel: 'MINIMAL' } },
+          { ...base, thinkingConfig: { thinkingLevel: 'LOW' } }
+        ];
+      }
+      return [
+        { ...base, thinkingConfig: { thinkingLevel: 'LOW' } },
+        { ...base }
+      ];
     }
 
     function buildGeminiRequest(model, apiKey, payload) {
       const headers = { 'Content-Type': 'application/json' };
       const proxyBase = getActiveProxyUrl();
       if (proxyBase) {
-        if (clientId) headers['X-Client-Id'] = clientId;
         return {
           url: `${proxyBase}/v1beta/models/${model}:generateContent`,
           options: { method: 'POST', headers, body: JSON.stringify(payload) }
@@ -3263,7 +3255,7 @@
       return { url, options: { method: 'POST', headers, body: JSON.stringify(payload) } };
     }
 
-    async function fetchWithTimeout(url, options, timeoutMs = 20000) {
+    async function fetchWithTimeout(url, options, timeoutMs = 10000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
@@ -3274,14 +3266,13 @@
     }
 
     async function discoverAvailableGeminiModels(apiKey, excludeList = []) {
-      const proxyBase = getActiveProxyUrl();
-      if (!apiKey && !proxyBase) return [];
+      if (!apiKey || getActiveProxyUrl()) return [];
       try {
-        const url = proxyBase
-          ? `${proxyBase}/v1beta/models?pageSize=100`
-          : 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100';
-        const headers = proxyBase ? (clientId ? { 'X-Client-Id': clientId } : {}) : { 'x-goog-api-key': apiKey };
-        const res = await fetchWithTimeout(url, { headers }, 8000);
+        const res = await fetchWithTimeout(
+          'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100',
+          { headers: { 'x-goog-api-key': apiKey } },
+          6000
+        );
         if (!res.ok) return [];
         const json = await res.json();
         const models = (json?.models || [])
@@ -3294,10 +3285,10 @@
             if (/flash-lite/i.test(n)) s += 150;
             else if (/flash/i.test(n)) s += 100;
             if (/3\.5/.test(n)) s += 60;
-            else if (/3\.1/.test(n)) s += 55;
-            else if (/2\.5/.test(n)) s += 50;
-            else if (/3\.6/.test(n)) s += 45;
-            else if (/3\.8/.test(n)) s += 40;
+            else if (/3\.8/.test(n)) s += 55;
+            else if (/3\.6/.test(n)) s += 50;
+            else if (/3\.1/.test(n)) s += 45;
+            else if (/2\.5/.test(n)) s += 40;
             if (/preview|exp/i.test(n)) s -= 10;
             return s;
           };
@@ -3328,20 +3319,6 @@
       const hasBuiltInProxy = Boolean((DEFAULT_AI_PROXY_URL || '').trim());
       const hasAnyProxy = Boolean(getActiveProxyUrl());
 
-      if (msg.includes('DAILY_LIMIT_EXCEEDED')) {
-        return {
-          title: '今日免費 AI 辨識次數已用完',
-          detail: '為防止系統額度遭惡意消耗，每日設有公平使用次數限制。額度將於台灣時間明日 00:00 自動重置，期間仍可手動記帳或使用離線快拍暫存收據！',
-          needKey: false
-        };
-      }
-      if (msg.includes('GLOBAL_LIMIT_EXCEEDED')) {
-        return {
-          title: '本站今日 AI 總辨識額度已達上限',
-          detail: '今日全站辨識次數已達上限，將於台灣時間明日 00:00 自動重置。',
-          needKey: false
-        };
-      }
       if (msg.includes('WORKER_KEY_MISSING')) {
         return {
           title: '雲端中繼站尚未設定加密金鑰',
@@ -3374,7 +3351,7 @@
         return { title: 'AI 服務權限不足（HTTP 403）', detail: '金鑰可能受限或未啟用 Generative Language API，請檢查設定。', needKey: !hasBuiltInProxy };
       }
       if (msg.includes('429')) {
-        return { title: 'AI 服務流量暫時達上限（HTTP 429）', detail: '請稍等 1 分鐘後點擊「重新 AI 辨識」，系統會自動切換可用備援模型。', needKey: false };
+        return { title: 'Google 免費層流量暫時達上限（HTTP 429）', detail: '請稍等 1 分鐘後點擊「重新 AI 辨識」，系統會自動切換可用備援模型。', needKey: false };
       }
       if (msg.includes('503') || msg.includes('500') || msg.includes('502') || msg.includes('504') || msg.toLowerCase().includes('high demand') || msg.toLowerCase().includes('overloaded')) {
         return { title: 'Google AI 伺服器目前尖峰忙碌中（HTTP 503）', detail: '連線設定正常，只是目前所有備援模型剛好同時高負載，請稍候幾秒後再重試。', needKey: false };
@@ -3430,19 +3407,20 @@
 
     async function callGeminiReceiptAI(base64DataUrl) {
       const t0 = performance.now();
-      const fastDataUrl = await compressDataUrlForAI(base64DataUrl, 960, 0.68);
+      // 上傳給 AI 使用 800px 輕量清晰版（保留本機 1280px 高清原圖），大幅縮短行動網路上傳與視覺解碼時間
+      const fastDataUrl = await compressDataUrlForAI(base64DataUrl, 800, 0.65);
       const base64 = (fastDataUrl || '').replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
       if (!base64) throw new Error('圖片資料為空，無法辨識');
       const apiKey = (customApiKey || '').trim();
       const prompt = `解析此旅遊收據並直接回傳純JSON：
-- 日本令和年自動轉西元(R8=2026)，date格式YYYY-MM-DD。
+- 日本令和年轉西元(R8=2026)，date格式YYYY-MM-DD。
 - countryCode用2碼ISO(JP/KR/TH/US/EU/TW)，currency用3碼ISO(JPY/KRW/THB/USD/EUR/TWD)。
 - category限選：藥妝購物、美食餐飲、服飾精品、交通移動、住宿飯店、景點門票、超商雜貨、其他消費。
 - paymentMethod限選：credit、cash、ic、mobile。
 - totalAmount填含稅總額純數字；taxFreeEligible填是否為日本可退稅購物(boolean)。
-- 日本稅率：零食飲料食品外帶(※/軽/8%)為8，藥妝服飾雜貨酒類袋子內用為10；整張皆食品填8、皆一般填10、混合填"mixed"，並於每項item標註taxRate(8或10)。
+- 日本稅率：零食飲料食品外帶(※/軽/8%)為8，藥妝服飾雜貨酒類袋子內用為10；整張皆食品填8、皆一般填10、混合填"mixed"，每項item標註taxRate(8或10)。
 - items列出所有商品：繁中name、原文nameOrig、qty、price、taxRate。
-- 模糊欄位名稱(storeName/date/totalAmount)放lowConfidenceFields。
+- 模糊欄位(storeName/date/totalAmount)放lowConfidenceFields。
 格式：{"countryCode":"JP","currency":"JPY","storeNameOriginal":"","storeNameZh":"","date":"YYYY-MM-DD","category":"藥妝購物","totalAmount":0,"paymentMethod":"credit","taxFreeEligible":false,"taxRate":10,"lowConfidenceFields":[],"items":[{"nameOrig":"","name":"","qty":1,"price":0,"taxRate":10}]}`;
 
       const baseContents = [{
@@ -3464,15 +3442,15 @@
         const loadingSub = document.getElementById('ai-loading-sub');
         if (loadingSub) loadingSub.textContent = `極速模型 ${model} 解析中…`;
 
-        for (const useThinkingCfg of [true, false]) {
+        const cfgCandidates = getGenerationConfigCandidatesForModel(model);
+        for (let cfgIdx = 0; cfgIdx < cfgCandidates.length; cfgIdx++) {
           const payload = {
             contents: baseContents,
-            generationConfig: getGenerationConfigForModel(model, useThinkingCfg)
+            generationConfig: cfgCandidates[cfgIdx]
           };
           const { url, options } = buildGeminiRequest(model, apiKey, payload);
           try {
-            const res = await fetchWithTimeout(url, options, 20000);
-            captureQuotaHeaders(res);
+            const res = await fetchWithTimeout(url, options, 10000);
             if (res.ok) {
               const json = await res.json();
               const parsed = extractJsonFromGeminiResponse(json);
@@ -3484,17 +3462,22 @@
             lastErr = new Error(`HTTP ${res.status} (${model}): ${errText.slice(0, 160)}`);
             const errLower = errText.toLowerCase();
 
-            if (errText.includes('DAILY_LIMIT_EXCEEDED') || errText.includes('GLOBAL_LIMIT_EXCEEDED') || errText.includes('WORKER_KEY_MISSING') || errText.includes('ORIGIN_NOT_ALLOWED')) {
+            if (errText.includes('WORKER_KEY_MISSING') || errText.includes('ORIGIN_NOT_ALLOWED')) {
               throw lastErr;
             }
 
-            if (useThinkingCfg && res.status === 400 && (errLower.includes('thinking') || errLower.includes('level') || errLower.includes('budget') || errLower.includes('invalid_argument'))) {
+            // 若參數相容性 400（例如不支援 mediaResolution 或 MINIMAL），改用下一組低思考設定而非省略 thinkingConfig
+            if (
+              cfgIdx < cfgCandidates.length - 1 &&
+              res.status === 400 &&
+              (errLower.includes('thinking') || errLower.includes('level') || errLower.includes('budget') || errLower.includes('media') || errLower.includes('resolution') || errLower.includes('invalid_argument'))
+            ) {
               continue;
             }
 
             const shouldFallback = res.status === 404 || res.status === 429 || (res.status >= 500 && res.status < 600) || (res.status === 400 && errLower.includes('model'));
             if (shouldFallback) {
-              if (queue.length === 0 && !discovered && (apiKey || getActiveProxyUrl())) {
+              if (queue.length === 0 && !discovered && apiKey && !getActiveProxyUrl()) {
                 discovered = true;
                 const extra = await discoverAvailableGeminiModels(apiKey, tried);
                 queue.push(...extra);
@@ -3504,8 +3487,8 @@
             throw lastErr;
           } catch (e) {
             if (e?.name === 'AbortError') {
-              lastErr = new Error(`HTTP 504 (${model}): 模型回應逾時（>20秒），已自動切換`);
-              if (queue.length === 0 && !discovered && (apiKey || getActiveProxyUrl())) {
+              lastErr = new Error(`HTTP 504 (${model}): 模型回應逾時（>10秒），已自動切換`);
+              if (queue.length === 0 && !discovered && apiKey && !getActiveProxyUrl()) {
                 discovered = true;
                 const extra = await discoverAvailableGeminiModels(apiKey, tried);
                 queue.push(...extra);

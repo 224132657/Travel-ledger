@@ -44,6 +44,7 @@
       --accent-red: #e11d48;
       --select-opt-bg: #f8fafc;
       --select-opt-fg: #0f172a;
+      --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
     }
 
     html[data-theme="dark"] {
@@ -70,6 +71,7 @@
       --accent-red: #fb7185;
       --select-opt-bg: #161924;
       --select-opt-fg: #ffffff;
+      --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
     }
 
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
@@ -218,10 +220,15 @@
       box-sizing: border-box;
     }
     select.glass-input.compact-select {
+      -webkit-appearance: none;
+      appearance: none;
       height: 36px;
       min-height: 36px;
-      padding-left: 8px;
-      padding-right: 22px;
+      padding: 0 22px;
+      background-image: var(--select-chevron);
+      background-repeat: no-repeat;
+      background-position: right 7px center;
+      background-size: 11px 11px;
       text-align: center;
       text-align-last: center;
     }
@@ -485,11 +492,13 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
             </span>
             <span class="text-sm font-extrabold tracking-tight truncate t-primary">旅帳 AI</span>
+            <span id="offline-status-pill" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 t-amber font-bold shrink-0">📡 離線</span>
           </div>
           <div id="compact-title-wrap" class="absolute inset-0 flex items-center gap-1.5 min-w-0">
             <span id="compact-title" class="text-sm font-bold truncate t-primary">旅遊總覽</span>
             <span class="t-muted text-xs">·</span>
             <span id="header-trip-sub" class="text-xs t-secondary truncate">全部旅程</span>
+            <span id="offline-status-pill-compact" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 t-amber font-bold shrink-0">📡 離線</span>
           </div>
         </div>
 
@@ -1766,7 +1775,13 @@
     const uid = (p = 'id') => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const fmtNum = (n) => Math.round(Number(n) || 0).toLocaleString('zh-TW');
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-    const todayStr = () => new Date().toISOString().slice(0, 10);
+    const todayStr = () => {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
 
     function getCountry(code) {
       return countries.find((c) => c.code === code) || countries[0] || DEFAULT_COUNTRIES[0];
@@ -2013,6 +2028,12 @@
     function applyAllAccStates() { Object.entries(accState).forEach(([k, v]) => setAccOpen(k, Boolean(v), false)); }
 
     // ==================== PWA ICON & OFFLINE STATUS ====================
+    function updateOnlineStatusUI() {
+      const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      document.getElementById('offline-status-pill')?.classList.toggle('hidden', !isOffline);
+      document.getElementById('offline-status-pill-compact')?.classList.toggle('hidden', !isOffline);
+    }
+
     function initPwaIconAndOffline() {
       try {
         const canvas = document.createElement('canvas');
@@ -2067,8 +2088,17 @@
         document.head.appendChild(mLink);
       } catch {}
 
-      window.addEventListener('offline', () => showToast('📡 目前處於離線模式，可使用「離線快拍」暫存收據'));
+      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      updateOnlineStatusUI();
+      window.addEventListener('offline', () => {
+        updateOnlineStatusUI();
+        showToast('📡 目前處於離線模式，可使用「離線快拍」暫存收據');
+      });
       window.addEventListener('online', () => {
+        updateOnlineStatusUI();
         showToast('🌐 網路已恢復連線');
         if (offlineQueue.length > 0) renderQueueBanner();
       });
@@ -3270,8 +3300,23 @@
 
       const idx = receipts.findIndex((r) => r.id === id);
       const isNew = idx < 0;
+      const prevRec = !isNew ? receipts[idx] : null;
       if (!isNew) receipts[idx] = rec;
       else receipts.unshift(rec);
+
+      // 編輯收據時若移除了原本的收據照或物品照，存檔後自動從 IndexedDB 刪除舊圖釋放空間
+      if (prevRec) {
+        const keepIds = new Set([rec.receiptImgId, ...(rec.itemImgIds || [])].filter(Boolean));
+        const prevIds = [prevRec.receiptImgId, ...(prevRec.itemImgIds || [])].filter(Boolean);
+        for (const oldId of prevIds) {
+          if (!keepIds.has(oldId)) {
+            const usedElsewhere = receipts.some((r) => r.id !== id && (r.receiptImgId === oldId || (r.itemImgIds || []).includes(oldId)));
+            if (!usedElsewhere) {
+              try { await idbDelete('images', oldId); } catch {}
+            }
+          }
+        }
+      }
 
       if (isNew) {
         backupMeta.sinceCount = (Number(backupMeta.sinceCount) || 0) + 1;
@@ -3413,7 +3458,8 @@
     }
 
     // Keep per-model timeout tight (10s) so a stalled node immediately fails over to the next model
-    async function fetchWithTimeout(url, options, timeoutMs = 10000) {
+    // Keep per-model timeout at 12s (longer than Worker's 9.5s upstream timeout) so Worker fails over cleanly first
+    async function fetchWithTimeout(url, options, timeoutMs = 12000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
@@ -3425,12 +3471,11 @@
 
     async function discoverAvailableGeminiModels(apiKey, excludeList = []) {
       const proxyBase = getActiveProxyUrl();
-      if (!apiKey && !proxyBase) return [];
+      // Worker 僅放行 POST generateContent，使用中繼站時直接依內建模型清單切換，不發送無效 GET 請求
+      if (proxyBase || !apiKey) return [];
       try {
-        const url = proxyBase
-          ? `${proxyBase}/v1beta/models?pageSize=100`
-          : 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100';
-        const headers = proxyBase ? {} : { 'x-goog-api-key': apiKey };
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100';
+        const headers = { 'x-goog-api-key': apiKey };
         const res = await fetchWithTimeout(url, { headers }, 8000);
         if (!res.ok) return [];
         const json = await res.json();
@@ -3508,6 +3553,9 @@
       }
       if (msg.includes('403')) {
         return { title: 'AI 服務權限不足（HTTP 403）', detail: '金鑰或來源網域未列入允許名單，請檢查 Cloudflare Worker 設定。', needKey: !hasBuiltInProxy };
+      }
+      if (msg.includes('RATE_LIMIT_MINUTE')) {
+        return { title: '操作過於頻繁，請稍候幾秒（HTTP 429）', detail: '系統偵測到短時間內連續送出多次辨識請求，請稍等幾秒後再點擊「重新 AI 辨識」。', needKey: false };
       }
       if (msg.includes('429')) {
         return { title: 'AI 服務流量暫時達上限（HTTP 429）', detail: '請稍等 1 分鐘後點擊「重新 AI 辨識」，系統會自動切換可用備援模型。', needKey: false };
@@ -3605,7 +3653,7 @@
           };
           const { url, options } = buildGeminiRequest(model, apiKey, payload);
           try {
-            const res = await fetchWithTimeout(url, options, 10000);
+            const res = await fetchWithTimeout(url, options, 12000);
             if (res.ok) {
               const json = await res.json();
               const parsed = extractJsonFromGeminiResponse(json);
@@ -3617,7 +3665,7 @@
             lastErr = new Error(`HTTP ${res.status} (${model}): ${errText.slice(0, 160)}`);
             const errLower = errText.toLowerCase();
 
-            if (errText.includes('WORKER_KEY_MISSING') || errText.includes('ORIGIN_NOT_ALLOWED')) {
+            if (errText.includes('WORKER_KEY_MISSING') || errText.includes('ORIGIN_NOT_ALLOWED') || errText.includes('RATE_LIMIT_MINUTE')) {
               throw lastErr;
             }
 
@@ -3627,7 +3675,7 @@
 
             const shouldFallback = res.status === 404 || res.status === 429 || (res.status >= 500 && res.status < 600) || (res.status === 400 && errLower.includes('model'));
             if (shouldFallback) {
-              if (queue.length === 0 && !discovered && (apiKey || getActiveProxyUrl())) {
+              if (queue.length === 0 && !discovered && !getActiveProxyUrl() && apiKey) {
                 discovered = true;
                 const extra = await discoverAvailableGeminiModels(apiKey, tried);
                 queue.push(...extra);
@@ -3637,8 +3685,8 @@
             throw lastErr;
           } catch (e) {
             if (e?.name === 'AbortError') {
-              lastErr = new Error(`HTTP 504 (${model}): 模型回應逾時（>10秒），已自動切換`);
-              if (queue.length === 0 && !discovered && (apiKey || getActiveProxyUrl())) {
+              lastErr = new Error(`HTTP 504 (${model}): 模型回應逾時（>12秒），已自動切換`);
+              if (queue.length === 0 && !discovered && !getActiveProxyUrl() && apiKey) {
                 discovered = true;
                 const extra = await discoverAvailableGeminiModels(apiKey, tried);
                 queue.push(...extra);
@@ -3973,6 +4021,10 @@
     }
 
     // ==================== PROXY SHOPPING / SPLIT BILL ====================
+    function getSettledKey(name) {
+      return `${selectedTripId || 'all'}::${name}`;
+    }
+
     function openSplitSheet() {
       const people = {};
       getScopedReceipts().forEach((r) => {
@@ -3996,7 +4048,7 @@
       if (sumBar) {
         if (others.length) {
           const totalProxy = others.reduce((s, [, info]) => s + info.totalTwd, 0);
-          const unsettledProxy = others.reduce((s, [name, info]) => s + (settledOwners[name] ? 0 : info.totalTwd), 0);
+          const unsettledProxy = others.reduce((s, [name, info]) => s + (settledOwners[getSettledKey(name)] ? 0 : info.totalTwd), 0);
           sumBar.innerHTML = `
             <span class="t-secondary">代購總額 <strong class="t-primary">NT$${fmtNum(totalProxy)}</strong></span>
             <span class="${unsettledProxy > 0 ? 't-amber font-bold' : 't-green font-bold'}">${unsettledProxy > 0 ? `未收款 NT$${fmtNum(unsettledProxy)}` : '✅ 全部已結清'}</span>
@@ -4008,7 +4060,7 @@
       }
 
       document.getElementById('split-people-list').innerHTML = entries.length ? entries.map(([name, info]) => {
-        const isSettled = Boolean(settledOwners[name]);
+        const isSettled = Boolean(settledOwners[getSettledKey(name)]);
         const safeArg = JSON.stringify(name).replace(/"/g, '&quot;');
         return `
         <div class="sub-card rounded-2xl p-4 space-y-2.5 ${isSettled && name !== '自己' ? 'opacity-75' : ''}">
@@ -4037,11 +4089,12 @@
 
     function toggleOwnerSettled(name) {
       if (!name) return;
-      if (settledOwners[name]) delete settledOwners[name];
-      else settledOwners[name] = Date.now();
+      const key = getSettledKey(name);
+      if (settledOwners[key]) delete settledOwners[key];
+      else settledOwners[key] = Date.now();
       saveAllData();
       openSplitSheet();
-      showToast(settledOwners[name] ? `已標記「${name}」結清收款` : `已將「${name}」恢復為未收款`);
+      showToast(settledOwners[key] ? `已標記「${name}」結清收款` : `已將「${name}」恢復為未收款`);
     }
 
     function copyLineBillByName(name) {

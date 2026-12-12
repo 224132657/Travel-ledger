@@ -475,7 +475,7 @@
 
   <!-- Hidden File Inputs -->
   <input id="scan-ai-camera-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleScanForAI(event)" />
-  <input id="scan-ai-gallery-input" type="file" accept="image/*" class="hidden" onchange="handleScanForAI(event)" />
+  <input id="scan-ai-gallery-input" type="file" accept="image/*" multiple class="hidden" onchange="handleScanForAI(event)" />
   <input id="scan-queue-input" type="file" accept="image/*" multiple class="hidden" onchange="handleQueuePhotos(event)" />
   <input id="receipt-replace-photo" type="file" accept="image/*" class="hidden" onchange="handleReplaceReceiptPhoto(event)" />
   <input id="item-photo-camera" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleAddItemPhotos(event)" />
@@ -908,8 +908,8 @@
         <button onclick="closeSheet('scan-action-sheet'); document.getElementById('scan-ai-gallery-input').click()" class="tactile w-full p-3.5 rounded-2xl sub-card flex items-center gap-3.5 text-left">
           <span class="text-2xl">🖼️</span>
           <div>
-            <p class="text-sm font-bold t-primary">從相簿選取收據並 AI 辨識</p>
-            <p class="text-[11px] t-secondary">從手機相簿挑選已拍好的收據進行 AI 解析</p>
+            <p class="text-sm font-bold t-primary">從相簿選取收據並 AI 辨識（支援多張）</p>
+            <p class="text-[11px] t-secondary">可一次多選收據逐張確認，核對時背景自動預先辨識下一張</p>
           </div>
         </button>
         <button onclick="closeSheet('scan-action-sheet'); document.getElementById('scan-queue-input').click()" class="tactile w-full p-3.5 rounded-2xl sub-card flex items-center gap-3.5 text-left">
@@ -962,7 +962,10 @@
         </div>
       </div>
 
-      <div class="flex-1 overflow-y-auto px-5 pb-4 space-y-3.5">
+      <div id="editor-scroll-body" class="flex-1 overflow-y-auto px-5 pb-4 space-y-3.5">
+        <!-- Multi-Receipt Batch Review Progress Banner -->
+        <div id="ed-batch-banner" class="hidden rounded-2xl sub-card p-3 space-y-2 border border-sky-500/35"></div>
+
         <!-- AI Status & Diagnostic Banner -->
         <div id="ai-status-banner" class="hidden rounded-2xl p-3.5 text-xs space-y-2 border"></div>
 
@@ -1150,7 +1153,7 @@
       </div>
 
       <div class="px-5 pt-3 pb-2 border-t b-glass shrink-0">
-        <button onclick="saveReceiptFromEditor()" class="tactile w-full py-3.5 rounded-2xl bg-sky-500 text-white text-sm font-bold shadow-lg shadow-sky-500/30">儲存收據</button>
+        <button id="ed-save-btn" onclick="saveReceiptFromEditor()" class="tactile w-full py-3.5 rounded-2xl bg-sky-500 text-white text-sm font-bold shadow-lg shadow-sky-500/30">儲存收據</button>
       </div>
     </div>
   </div>
@@ -1650,6 +1653,9 @@
     let editingCardId = null;
 
     let offlineQueue = [];
+    let batchSession = null;
+    let batchSessionSeq = 0;
+    const BATCH_PREFETCH_AHEAD = 2; // 確認當張時，背景最多預先辨識接下來 2 張收據（省時間又不浪費額度）
     let undoTimer = null;
     let undoPayload = null;
     let undoCleanupFn = null;
@@ -2982,7 +2988,7 @@
     }
 
     // ==================== RECEIPT EDITOR ====================
-    async function openReceiptEditor(existingId, aiPrefill = null, prefillImgData = null) {
+    async function openReceiptEditor(existingId, aiPrefill = null, prefillImgData = null, skipAutoRate = false) {
       editingReceiptId = existingId;
       document.getElementById('editor-title').textContent = existingId ? '編輯收據明細' : (aiPrefill ? '✨ 確認 AI 辨識結果' : '手動新增消費');
       clearAiStatusBanner();
@@ -3085,8 +3091,11 @@
       setAccOpen('ed-photos', Boolean(edReceiptImgData || edItemPhotos.length), false);
       setAccOpen('ed-tax', document.getElementById('ed-tax-mode').value !== 'none', false);
 
+      renderBatchEditorUI();
       openSheet('editor-sheet');
-      if (!existingId && !aiPrefill) fetchEditorHistoricalRate(false);
+      const scrollBody = document.getElementById('editor-scroll-body');
+      if (scrollBody) scrollBody.scrollTop = 0;
+      if (!existingId && !aiPrefill && !skipAutoRate) fetchEditorHistoricalRate(false);
     }
 
     function autoMatchEditorTrip() {
@@ -3447,10 +3456,31 @@
       }
 
       saveAllData();
-      closeSheet('editor-sheet');
       renderAll();
       updateIDBStats();
       renderBackupReminder();
+
+      // 若處於多張收據批次確認模式，儲存後自動推進至下一張（背景已預辨識完成時幾乎 0 秒載入）
+      if (batchSession && batchSession.active) {
+        batchSession.savedCount += 1;
+        const nextIdx = batchSession.index + 1;
+        if (nextIdx < batchSession.items.length) {
+          showToast(`已儲存第 ${batchSession.index + 1} 張，載入下一張…`);
+          openBatchItemAt(nextIdx);
+          return;
+        }
+        const total = batchSession.items.length;
+        const saved = batchSession.savedCount;
+        batchSession.active = false;
+        batchSession = null;
+        batchSessionSeq += 1;
+        renderBatchEditorUI();
+        closeSheet('editor-sheet');
+        showToast(`🎉 批次匯入完成！共儲存 ${saved} / ${total} 張收據`);
+        return;
+      }
+
+      closeSheet('editor-sheet');
       showToast('已儲存收據');
     }
 
@@ -3729,8 +3759,8 @@
       `;
       el.classList.remove('hidden');
     }
-
-    async function callGeminiReceiptAI(base64DataUrl) {
+    async function callGeminiReceiptAI(base64DataUrl, opts = {}) {
+      const silent = Boolean(opts.silent);
       const t0 = performance.now();
       const fastDataUrl = await compressDataUrlForAI(base64DataUrl, 800, 0.65);
       const base64 = (fastDataUrl || '').replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
@@ -3766,12 +3796,12 @@
         const model = queue.shift();
         if (tried.includes(model)) continue;
         tried.push(model);
-        const loadingSub = document.getElementById('ai-loading-sub');
-        if (loadingSub) loadingSub.textContent = `極速模型 ${model} 解析中…`;
+        if (!silent) {
+          const loadingSub = document.getElementById('ai-loading-sub');
+          if (loadingSub) loadingSub.textContent = `極速模型 ${model} 解析中…`;
+        }
 
-        // Never drop thinkingConfig completely (which causes Gemini 3.x to fall back to slow HIGH thinking).
-        // For Gemini 3.x try 'minimal' first, then 'low' if the model requires at least low thinking.
-        const thinkingLevels = /gemini-3/i.test(model) ? ['minimal', 'low'] : [null];
+        const thinkingLevels = /gemini-3/i.test(model) ? ['minimal', 'low'] : ['low'];
         for (const tLevel of thinkingLevels) {
           const payload = {
             contents: baseContents,
@@ -3990,9 +4020,24 @@
     }
 
     async function handleScanForAI(e) {
-      const file = e.target.files?.[0];
+      const files = Array.from(e.target.files || []);
       e.target.value = '';
-      if (!file) return;
+      if (!files.length) return;
+
+      // 多選 2 張以上時，自動啟動「逐張確認 ＋ 背景預先辨識下一張」批次流水線
+      if (files.length > 1) {
+        startBatchAiImport(files);
+        return;
+      }
+
+      // 單張辨識前若曾有未結束的批次狀態，先安全清除
+      if (batchSession) {
+        batchSession.active = false;
+        batchSession = null;
+        batchSessionSeq += 1;
+      }
+
+      const file = files[0];
       const overlay = document.getElementById('ai-loading-overlay');
       overlay.classList.remove('hidden'); overlay.classList.add('flex');
       const titleEl = document.getElementById('ai-loading-title');
@@ -4009,15 +4054,237 @@
         const { data, modelUsed, elapsedSec } = await callGeminiReceiptAI(imgData);
         clearInterval(tickTimer);
         overlay.classList.add('hidden'); overlay.classList.remove('flex');
-        await openReceiptEditor(null, null, imgData);
+        await openReceiptEditor(null, null, imgData, true);
         await applyAiResultToEditor(data, modelUsed, elapsedSec);
       } catch (err) {
         clearInterval(tickTimer);
         overlay.classList.add('hidden'); overlay.classList.remove('flex');
-        await openReceiptEditor(null, null, imgData);
+        await openReceiptEditor(null, null, imgData, true);
         const info = formatGeminiError(err, Boolean((customApiKey || '').trim() || getActiveProxyUrl()));
         setAiStatusBanner('error', info.title, info.detail, info.needKey, Boolean(imgData));
       }
+    }
+
+    // ==================== MULTI-RECEIPT PIPELINED BATCH IMPORT ====================
+    function startBatchAiImport(files) {
+      batchSessionSeq += 1;
+      batchSession = {
+        sessionId: batchSessionSeq,
+        active: true,
+        index: 0,
+        savedCount: 0,
+        skippedCount: 0,
+        pumping: false,
+        items: files.map((file, idx) => ({
+          idx,
+          file,
+          status: 'pending', // 'pending' | 'processing' | 'done' | 'error'
+          imgData: null,
+          result: null,
+          error: null,
+          promise: null
+        }))
+      };
+      openBatchItemAt(0);
+    }
+
+    // 單張批次項目壓縮、AI 辨識與當日匯率預載（前景等待與背景預載共用，避免重複請求）
+    function processBatchItem(session, idx, { silent = true } = {}) {
+      if (!session || !session.active || session.sessionId !== batchSessionSeq) return Promise.resolve(null);
+      const item = session.items[idx];
+      if (!item) return Promise.resolve(null);
+      if (item.status === 'done' || item.status === 'error') return Promise.resolve(item);
+      if (item.status === 'processing' && item.promise) return item.promise;
+
+      item.status = 'processing';
+      renderBatchEditorUI();
+
+      item.promise = (async () => {
+        try {
+          if (!item.imgData) {
+            item.imgData = await compressImageFile(item.file, 1280, 0.82);
+          }
+          if (!session.active || session.sessionId !== batchSessionSeq) return item;
+
+          const result = await callGeminiReceiptAI(item.imgData, { silent });
+          if (!session.active || session.sessionId !== batchSessionSeq) return item;
+
+          // 順手在背景把該收據日期的歷史匯率也預先抓進快取，切換下一張時完全免等待
+          const cCode = (result.data?.countryCode || 'JP').toUpperCase();
+          const validCountry = countries.some((c) => c.code === cCode) ? cCode : 'JP';
+          const cur = result.data?.currency || getCountry(validCountry).currency;
+          const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(result.data?.date || '') ? result.data.date : todayStr();
+          fetchHistoricalRate(cur, dateStr).catch(() => {});
+
+          item.result = result;
+          item.status = 'done';
+        } catch (err) {
+          item.error = err;
+          item.status = 'error';
+        } finally {
+          if (batchSession && batchSession.sessionId === session.sessionId) {
+            renderBatchEditorUI();
+          }
+        }
+        return item;
+      })();
+
+      return item.promise;
+    }
+
+    // 背景流水線：當用戶正在核對第 N 張時，依序預先辨識 N+1、N+2（不搶前景頻寬、不爆 RPM 上限）
+    async function pumpBatchPrefetch(session) {
+      if (!session || !session.active || session.sessionId !== batchSessionSeq || session.pumping) return;
+      session.pumping = true;
+      try {
+        while (session.active && session.sessionId === batchSessionSeq) {
+          const maxIdx = Math.min(session.items.length - 1, session.index + BATCH_PREFETCH_AHEAD);
+          let nextToPrefetch = -1;
+          for (let i = session.index + 1; i <= maxIdx; i++) {
+            if (session.items[i].status === 'pending') {
+              nextToPrefetch = i;
+              break;
+            }
+          }
+          if (nextToPrefetch === -1) break;
+          await processBatchItem(session, nextToPrefetch, { silent: true });
+          // 間隔 350ms 再啟動下一張預載，兼顧速度與穩定度
+          await new Promise((r) => setTimeout(r, 350));
+        }
+      } finally {
+        session.pumping = false;
+      }
+    }
+
+    async function openBatchItemAt(idx) {
+      const session = batchSession;
+      if (!session || !session.active || idx < 0 || idx >= session.items.length) return;
+      session.index = idx;
+      const item = session.items[idx];
+      const total = session.items.length;
+
+      // 若這張尚未在背景完成（例如第 1 張或使用者翻得比 AI 快），顯示極速載入遮罩等待現有進度完成
+      if (item.status !== 'done' && item.status !== 'error') {
+        const overlay = document.getElementById('ai-loading-overlay');
+        const titleEl = document.getElementById('ai-loading-title');
+        const subEl = document.getElementById('ai-loading-sub');
+        overlay.classList.remove('hidden'); overlay.classList.add('flex');
+        const startMs = performance.now();
+        titleEl.textContent = item.status === 'processing'
+          ? `正在完成第 ${idx + 1} / ${total} 張辨識…`
+          : `第 ${idx + 1} / ${total} 張 AI 極速解析中…`;
+        if (subEl) subEl.textContent = idx + 1 < total ? '確認此張時，系統將在背景預先辨識下一張' : '正在解析最後一張收據…';
+
+        const tickTimer = setInterval(() => {
+          const sec = ((performance.now() - startMs) / 1000).toFixed(1);
+          titleEl.textContent = `第 ${idx + 1} / ${total} 張 AI 解析中（${sec}s）…`;
+        }, 200);
+
+        await processBatchItem(session, idx, { silent: false });
+        clearInterval(tickTimer);
+        overlay.classList.add('hidden'); overlay.classList.remove('flex');
+        if (!batchSession || !batchSession.active || batchSession.sessionId !== session.sessionId) return;
+      }
+
+      // 開啟編輯視窗並填入結果（若背景已預載完成，此步幾乎 0 秒即時呈現）
+      await openReceiptEditor(null, null, item.imgData, true);
+      if (!batchSession || !batchSession.active || batchSession.sessionId !== session.sessionId) return;
+
+      if (item.status === 'done' && item.result) {
+        await applyAiResultToEditor(item.result.data, item.result.modelUsed, item.result.elapsedSec);
+      } else {
+        const info = formatGeminiError(item.error, Boolean((customApiKey || '').trim() || getActiveProxyUrl()));
+        setAiStatusBanner('error', info.title, info.detail, info.needKey, Boolean(item.imgData));
+      }
+
+      renderBatchEditorUI();
+      // 立刻觸發背景預先辨識下一張
+      pumpBatchPrefetch(session);
+    }
+
+    function renderBatchEditorUI() {
+      const banner = document.getElementById('ed-batch-banner');
+      const saveBtn = document.getElementById('ed-save-btn');
+      if (!banner || !saveBtn) return;
+
+      if (!batchSession || !batchSession.active) {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+        saveBtn.textContent = '儲存收據';
+        return;
+      }
+
+      const idx = batchSession.index;
+      const total = batchSession.items.length;
+      const isLast = idx + 1 >= total;
+      const nextItem = !isLast ? batchSession.items[idx + 1] : null;
+      const prefetchedCount = batchSession.items.slice(idx + 1).filter((it) => it.status === 'done').length;
+
+      let nextBadgeHtml = '';
+      if (isLast) {
+        nextBadgeHtml = `<span class="text-[10px] font-bold t-green">🎉 這是最後一張</span>`;
+      } else if (nextItem.status === 'done') {
+        nextBadgeHtml = `<span class="text-[10px] font-bold t-green">⚡ 下一張已預先辨識完成${prefetchedCount > 1 ? `（共 ${prefetchedCount} 張就緒）` : '（免等待）'}</span>`;
+      } else if (nextItem.status === 'processing') {
+        nextBadgeHtml = `<span class="text-[10px] font-bold t-blue"><span class="inline-block w-2.5 h-2.5 border-2 border-current border-t-transparent rounded-full animate-spin mr-1 align-middle"></span>背景正在預先辨識第 ${idx + 2} 張…</span>`;
+      } else if (nextItem.status === 'error') {
+        nextBadgeHtml = `<span class="text-[10px] font-bold t-amber">⚠️ 第 ${idx + 2} 張預辨識失敗（稍後可重試或手動填寫）</span>`;
+      } else {
+        nextBadgeHtml = `<span class="text-[10px] t-muted">⏳ 準備背景預載第 ${idx + 2} 張…</span>`;
+      }
+
+      const pct = Math.round(((idx + 1) / total) * 100);
+      banner.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-extrabold t-primary num">📦 批次匯入確認 · 第 ${idx + 1} / ${total} 張</p>
+            <div class="mt-0.5">${nextBadgeHtml}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="skipCurrentBatchItem()" class="tactile px-2.5 py-1 rounded-xl btn-sec text-[11px] font-semibold t-secondary">${isLast ? '略過完成' : '略過 →'}</button>
+            <button type="button" onclick="cancelBatchSession(true)" class="tactile px-2 py-1 rounded-xl btn-sec text-[11px] font-semibold t-red">結束</button>
+          </div>
+        </div>
+        <div class="h-1.5 rounded-full btn-sec overflow-hidden">
+          <div class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width:${pct}%"></div>
+        </div>
+      `;
+      banner.classList.remove('hidden');
+
+      saveBtn.textContent = isLast
+        ? `儲存並完成批次 (${total}/${total}) ✓`
+        : `儲存並確認下一張 (${idx + 2}/${total}) →`;
+    }
+
+    function skipCurrentBatchItem() {
+      if (!batchSession || !batchSession.active) return;
+      batchSession.skippedCount += 1;
+      const nextIdx = batchSession.index + 1;
+      if (nextIdx < batchSession.items.length) {
+        showToast(`已略過第 ${batchSession.index + 1} 張`);
+        openBatchItemAt(nextIdx);
+      } else {
+        const total = batchSession.items.length;
+        const saved = batchSession.savedCount;
+        batchSession.active = false;
+        batchSession = null;
+        batchSessionSeq += 1;
+        renderBatchEditorUI();
+        closeSheet('editor-sheet');
+        showToast(`批次匯入結束（已儲存 ${saved} / ${total} 張）`);
+      }
+    }
+
+    function cancelBatchSession(shouldCloseEditor = true) {
+      if (!batchSession) return;
+      const total = batchSession.items.length;
+      const saved = batchSession.savedCount;
+      batchSession.active = false;
+      batchSession = null;
+      batchSessionSeq += 1;
+      renderBatchEditorUI();
+      if (shouldCloseEditor) closeSheet('editor-sheet');
+      showToast(`已結束批次匯入（已儲存 ${saved} / ${total} 張）`);
     }
 
     async function handleQueuePhotos(e) {
@@ -4738,6 +5005,9 @@
     }
 
     function closeSheet(id) {
+      if (id === 'editor-sheet' && batchSession && batchSession.active) {
+        cancelBatchSession(false);
+      }
       const el = document.getElementById(id);
       if (!el) return;
       const panel = el.querySelector('.sheet-panel');
